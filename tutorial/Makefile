@@ -12,12 +12,13 @@
 #
 # Optional:
 #   LLM_CMD=command (default: cat)
+#   DRAFT_DIR=directory for generated drafts (default: review-output/drafts)
 #
 
 .PHONY: help review review-eaat review-didactics review-tech review-publish claims-check generate-publish
 
 LLM_CMD ?= cat
-DRAFT_DIR := /Users/kamir/GITHUB.kamir/kafscale-publications/PLAN/backlog/drafts
+DRAFT_DIR ?= review-output/drafts
 DATE := $(shell date +%Y-%m-%d)
 TUTORIAL_ID := $(notdir $(TUTORIAL))
 # DRAFT_FILE := $(DRAFT_DIR)/$(DATE)__$(TUTORIAL_ID)__draft.md
@@ -95,7 +96,7 @@ review-eaat:
 	@echo ""
 	@echo "EAAT Review Agent v1 active"
 	@echo ""
-	@cat examples/agents/eaat-review.md | \
+	@cat agents/eaat-review.md | \
 	$(LLM_CMD) --context "$(TUTORIAL)" || true
 
 # ------------------------------------------
@@ -110,7 +111,7 @@ review-didactics:
 	@echo ""
 	@echo "Didactical Review Agent active"
 	@echo ""
-	@cat examples/agents/didactical-review.md | \
+	@cat agents/didactical-review.md | \
 	$(LLM_CMD) --context "$(TUTORIAL)" || true
 
 # ------------------------------------------
@@ -125,7 +126,7 @@ review-tech:
 	@echo ""
 	@echo "Technical Accuracy Review Agent v1 active"
 	@echo ""
-	@cat examples/agents/technical-accuracy-review.md | \
+	@cat agents/technical-accuracy-review.md | \
 	$(LLM_CMD) --context "$(TUTORIAL)" || true
 
 # ------------------------------------------
@@ -145,7 +146,7 @@ review-publish:
 	@echo ""
 
 	@mkdir -p review-output
-	@mkdir -p /Users/kamir/GITHUB.kamir/kafscale-publications/PLAN/backlog/drafts
+	@mkdir -p $(DRAFT_DIR)
 
 	@echo "# Publishing Drafts" > review-output/publishing_drafts.md
 	@echo "" >> review-output/publishing_drafts.md
@@ -160,10 +161,10 @@ review-publish:
 	@echo "_Source path: $(TUTORIAL)_" >> review-output/publishing_drafts.md
 
 	@cp review-output/publishing_drafts.md \
-		/Users/kamir/GITHUB.kamir/kafscale-publications/PLAN/backlog/drafts/
+		$(DRAFT_DIR)/
 	@echo ""
-	@echo "Draft copied to WritingOS backlog:"
-	@echo "→ /Users/kamir/GITHUB.kamir/kafscale-publications/PLAN/backlog/drafts/publishing_drafts.md"
+	@echo "Draft copied to:"
+	@echo "→ $(DRAFT_DIR)/publishing_drafts.md"
 
 # ------------------------------------------
 # Claims Reference Scan

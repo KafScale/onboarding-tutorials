@@ -22,8 +22,12 @@ This demo showcases LFS (Large File Support) for healthcare workloads, demonstra
 ## Quick Start
 
 ```bash
-make lfs-demo-medical
+./scripts/medical-lfs-demo.sh
 ```
+
+Run it from the repository root. It needs `kubectl` connected to a Kubernetes cluster.
+
+> **Status:** This script deploys the standalone `kafscale-lfs-proxy` image, which no longer exists. In KafScale v2.2.0 LFS is a feature of the unified `kafscale-proxy` image (`KAFSCALE_PROXY_LFS_ENABLED=true`). The script has not been updated or verified against v2.2.0, so treat this demo as not runnable until it is ported.
 
 ## What This Demonstrates
 

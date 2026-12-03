@@ -1,7 +1,7 @@
 /**
  * Consumer-Only Test
  * Tests if KafkaJS can consume messages from KafScale
- * First send a message with: echo '{"test":"message"}' | kcat -b 127.0.0.1:39092 -t agent_requests -P
+ * First send a message with: echo '{"test":"message"}' | kcat -b 127.0.0.1:9093 -t agent_requests -P
  */
 
 import { createConsumer, topics } from '../src/kafka.js'
@@ -25,9 +25,9 @@ async function testConsumer() {
     console.log('🎧 Waiting for messages...')
     console.log('   (Press Ctrl+C to stop)\n')
     console.log('📋 To send a test message, run in another terminal:')
-    console.log(`   echo '{"test":"message","timestamp":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' | kcat -b 127.0.0.1:39092 -t ${topics.requests} -P`)
+    console.log(`   echo '{"test":"message","timestamp":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' | kcat -b 127.0.0.1:9093 -t ${topics.requests} -P`)
     console.log('   or:')
-    console.log(`   echo '{"test":"hello"}' | kafka-console-producer --bootstrap-server 127.0.0.1:39092 --topic ${topics.requests}`)
+    console.log(`   echo '{"test":"hello"}' | kafka-console-producer --bootstrap-server 127.0.0.1:9093 --topic ${topics.requests}`)
     console.log()
 
     let messageCount = 0
@@ -55,8 +55,8 @@ async function testConsumer() {
     console.error()
     if (error.message.includes('ECONNREFUSED')) {
       console.error('Troubleshooting:')
-      console.error('  - Is KafScale running on 127.0.0.1:39092?')
-      console.error('  - Check with: lsof -i :39092')
+      console.error('  - Is KafScale running on 127.0.0.1:9093?')
+      console.error('  - Check with: lsof -i :9093')
     }
     process.exit(1)
 

@@ -18,7 +18,7 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 OUTPUT_DIR=${KAFSCALE_IDOC_OUTPUT_DIR:-"${ROOT_DIR}/.build/idoc-output"}
-INPUT_XML=${KAFSCALE_IDOC_INPUT_XML:-"${ROOT_DIR}/examples/tasks/LFS/idoc-sample.xml"}
+INPUT_XML=${KAFSCALE_IDOC_INPUT_XML:-"${ROOT_DIR}/tasks/LFS/idoc-sample.xml"}
 
 # MinIO / S3 config (passed from Makefile or env)
 MINIO_PORT="${MINIO_PORT:-9000}"

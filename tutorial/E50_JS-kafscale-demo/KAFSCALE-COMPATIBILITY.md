@@ -1,3 +1,20 @@
+<!--
+Copyright 2025 Alexander Alten (novatechflow), NovaTechflow (novatechflow.com).
+This project is supported and financed by Scalytics, Inc. (www.scalytics.io).
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # KafScale Compatibility Guide
 
 This document explains how this demo is configured to work optimally with KafScale's single-broker architecture.
@@ -17,7 +34,7 @@ Client can route to specific brokers
 
 ### KafScale (Single Logical Broker)
 ```
-Client connects to: 127.0.0.1:29092
+Client connects to: 127.0.0.1:9093
 └─ Logical Broker (infinite scaling behind single endpoint)
    ├─ Object storage for durability
    ├─ Stateless workers
@@ -40,7 +57,7 @@ KafScale breaks assumption #1 and #2:
 - Or broker IDs are abstracted entirely
 - Routing is handled by the platform, not the client
 
-**Result:** KafkaJS can get confused trying to route to broker.id = 1 when it only knows about 127.0.0.1:29092
+**Result:** KafkaJS can get confused trying to route to broker.id = 1 when it only knows about 127.0.0.1:9093
 
 ## The Error You Saw
 
@@ -50,7 +67,7 @@ TimeoutNegativeWarning: -1767887275900 is a negative number
 ```
 
 ### What Happened
-1. KafkaJS connected to `127.0.0.1:29092` ✅
+1. KafkaJS connected to `127.0.0.1:9093` ✅
 2. Received metadata referencing `broker.id = 1` ✅
 3. Tried to route request to broker.id = 1 ❌
 4. Could not resolve broker.id → endpoint mapping ❌
@@ -116,12 +133,14 @@ Removes noise from KafkaJS v2 partitioner changes.
 For KafScale, use **fewer partitions** than you would with Apache Kafka:
 
 ```bash
-# Good for KafScale
-kafka-topics --create --topic agent_requests --partitions 3
-
-# Overkill for KafScale (but works)
-kafka-topics --create --topic agent_requests --partitions 50
+kafka-topics --bootstrap-server 127.0.0.1:9093 --create --topic agent_requests \
+  --partitions 3 --replication-factor 1
 ```
+
+Fifty partitions also work, but are more than KafScale needs. KafScale supports
+CreateTopics v0 to v7. With v4+ clients, omitted counts use the cluster default
+partition count and replication factor 1; v0-v3 clients need explicit counts. See
+[protocol support](https://github.com/KafScale/platform/blob/main/docs/protocol.md#creating-topics-with-the-apache-kafka-cli).
 
 Why? KafScale scales horizontally without needing many partitions. The platform handles distribution internally.
 
@@ -183,7 +202,7 @@ Prompt received and processed...
 ### ✅ DO: Treat KafScale as Single Logical Broker
 ```javascript
 // Client connects to one endpoint
-brokers: ['127.0.0.1:29092']
+brokers: ['127.0.0.1:9093']
 
 // Platform handles scaling internally
 // You don't need to manage broker IDs
@@ -232,7 +251,7 @@ You don't need 50+ partitions. KafScale scales differently than Apache Kafka.
 2. **Verify single endpoint:**
    ```json
    {
-     "brokers": ["127.0.0.1:29092"]
+     "brokers": ["127.0.0.1:9093"]
    }
    ```
    One address only!
@@ -286,6 +305,6 @@ With these changes, KafkaJS works perfectly with KafScale! ✅
 ## Further Reading
 
 - [KafkaJS Documentation](https://kafka.js.org/)
-- [KafScale Architecture](../../README.md)
+- [KafScale Architecture](https://github.com/KafScale/platform/blob/main/README.md)
 - [Our E2E Test](scripts/e2e-test.js)
 - [Our Kafka Config](src/kafka.js)

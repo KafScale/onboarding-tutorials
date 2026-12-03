@@ -169,10 +169,10 @@ elif [[ "$MODE" == "cluster" ]]; then
 	elif [[ "$KAFSCALE_DEMO_PROXY" == "1" ]]; then
 		advertised_block=$'    advertisedPort: 9092'
 	else
-		advertised_block=$'    advertisedHost: 127.0.0.1\n    advertisedPort: 39092'
+		advertised_block=$'    advertisedHost: 127.0.0.1\n    advertisedPort: 9092'
 	fi
 	cat <<EOF | kubectl apply --validate=false -f -
-apiVersion: kafscale.io/v1alpha1
+apiVersion: kafscale.io/v1
 kind: KafscaleCluster
 metadata:
   name: kafscale
@@ -191,7 +191,7 @@ ${advertised_block}
 EOF
 
 	cat <<EOF | kubectl apply --validate=false -f -
-apiVersion: kafscale.io/v1alpha1
+apiVersion: kafscale.io/v1
 kind: KafscaleTopic
 metadata:
   name: demo-topic-1
@@ -200,7 +200,7 @@ spec:
   clusterRef: kafscale
   partitions: 3
 ---
-apiVersion: kafscale.io/v1alpha1
+apiVersion: kafscale.io/v1
 kind: KafscaleTopic
 metadata:
   name: demo-topic-2

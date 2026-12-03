@@ -1,6 +1,6 @@
 /**
  * Agent Service
- * Consumes tasks from agent.requests, processes them, and produces responses
+ * Consumes tasks from agent_requests, processes them, and produces responses
  * This demonstrates a stateless, queue-driven agent architecture
  */
 

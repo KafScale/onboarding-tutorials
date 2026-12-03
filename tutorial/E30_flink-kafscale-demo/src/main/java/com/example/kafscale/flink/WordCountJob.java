@@ -68,9 +68,14 @@ public final class WordCountJob {
                 Config.envOrDefault("KAFSCALE_STARTING_OFFSETS", "(unset)"));
         preflightKafka(config);
 
-        Configuration flinkConfig = new Configuration();
-        flinkConfig.setInteger(RestOptions.PORT, config.flinkRestPort);
-        StreamExecutionEnvironment env = StreamExecutionEnvironment.createLocalEnvironmentWithWebUI(flinkConfig);
+        StreamExecutionEnvironment env;
+        if (Boolean.parseBoolean(Config.envOrDefault("KAFSCALE_FLINK_SUBMIT", "false"))) {
+            env = StreamExecutionEnvironment.getExecutionEnvironment();
+        } else {
+            Configuration flinkConfig = new Configuration();
+            flinkConfig.setInteger(RestOptions.PORT, config.flinkRestPort);
+            env = StreamExecutionEnvironment.createLocalEnvironmentWithWebUI(flinkConfig);
+        }
         configureRuntime(env, config);
         env.setParallelism(1);
 
@@ -187,7 +192,7 @@ public final class WordCountJob {
             }
 
             String bootstrapServers = envOrDefault("KAFSCALE_BOOTSTRAP_SERVERS",
-                    props.getProperty("kafscale.bootstrap.servers", "localhost:39092"));
+                    props.getProperty("kafscale.bootstrap.servers", "127.0.0.1:9093"));
             String topic = envOrDefault("KAFSCALE_TOPIC", props.getProperty("kafscale.topic", "demo-topic-1"));
             String groupId = envOrDefault("KAFSCALE_GROUP_ID", props.getProperty("kafscale.group.id", "flink-wordcount-demo"));
             String offsets = envOrDefault("KAFSCALE_STARTING_OFFSETS",

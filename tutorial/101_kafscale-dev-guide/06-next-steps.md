@@ -1,3 +1,20 @@
+<!--
+Copyright 2025 Alexander Alten (novatechflow), NovaTechflow (novatechflow.com).
+This project is supported and financed by Scalytics, Inc. (www.scalytics.io).
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # Next Steps
 
 Congratulations! 🎉 You've successfully set up KafScale locally and connected your Spring Boot application to it.
@@ -18,11 +35,11 @@ Congratulations! 🎉 You've successfully set up KafScale locally and connected 
 
 ## Moving to Production
 
-The local and kind demos are great for development and testing, but for production deployments, you'll want to use Kubernetes.
+The Compose quickstart is great for development and testing, but for production deployments, you'll want to use Kubernetes.
 
 ### Kubernetes Deployment
 
-KafScale is designed to run on Kubernetes with the KafScale Operator. See the main [Quickstart Guide](../quickstart.md) for Kubernetes deployment instructions.
+KafScale is designed to run on Kubernetes with the KafScale Operator. See the [Kubernetes and Helm quickstart](https://kafscale.io/quickstart/) for deployment instructions.
 
 **Key differences from Docker setup**:
 - **etcd cluster**: 3+ nodes for high availability
@@ -63,16 +80,16 @@ spec:
     replicas: 3
 ```
 
-See [Operations Guide](../operations.md) for detailed production setup.
+See [Operations Guide](https://github.com/KafScale/platform/blob/main/docs/operations.md) for detailed production setup.
 
 ## Monitoring and Observability
 
 ### Metrics
 
-KafScale exposes Prometheus metrics on port 9093 (platform demo) or 39093 (local demo):
+In the Compose quickstart, the console scrapes broker metrics at `http://broker:8080/metrics` on the Compose network. Port 8080 is not published on the host, and `127.0.0.1:9093` is the Kafka proxy, not a metrics port.
 
 ```bash
-curl http://localhost:9093/metrics
+docker compose -f platform/deploy/docker-compose/docker-compose.yaml exec -T broker wget -qO- http://127.0.0.1:8080/metrics
 ```
 
 **Key metrics to monitor**:
@@ -83,7 +100,7 @@ curl http://localhost:9093/metrics
 
 ### Grafana Dashboards
 
-KafScale includes pre-built Grafana dashboards. See [docs/grafana/](../grafana/) for dashboard JSON files.
+KafScale includes pre-built Grafana dashboards. See [docs/grafana/](https://github.com/KafScale/platform/tree/main/docs/grafana/) for dashboard JSON files.
 
 ### Logging
 
@@ -105,7 +122,7 @@ For production, enable authentication:
 2. **SASL**: Authenticate clients (SASL/PLAIN, SASL/SCRAM)
 3. **mTLS**: Mutual TLS for broker-to-etcd communication
 
-See [Security Guide](../security.md) for configuration details.
+See [Security Guide](https://github.com/KafScale/platform/blob/main/docs/security.md) for configuration details.
 
 ### S3 Bucket Security
 
@@ -158,13 +175,13 @@ For global deployments:
 2. **Read replicas**: Configure brokers in other regions to read from replicated bucket
 3. **Cross-region replication**: Use S3 CRR to replicate data
 
-See [Architecture Guide](../architecture.md) for details.
+See [Architecture Guide](https://github.com/KafScale/platform/blob/main/docs/architecture.md) for details.
 
 ### Custom Metrics and Monitoring
 
 Integrate KafScale metrics with your observability stack:
 
-- **Prometheus**: Scrape metrics from port 9093
+- **Prometheus**: Scrape broker metrics at `http://broker:8080/metrics` on the Compose network
 - **Datadog**: Use Prometheus integration
 - **New Relic**: Use Prometheus remote write
 - **Grafana Cloud**: Use Prometheus remote write
@@ -203,17 +220,17 @@ spring.kafka.listener.concurrency=10
 
 ### Documentation
 
-- [Architecture Overview](../architecture.md) - Deep dive into KafScale design
-- [User Guide](../user-guide.md) - Runtime behavior and configuration
-- [Operations Guide](../operations.md) - Production deployment and maintenance
-- [Protocol Implementation](../protocol.md) - Kafka protocol compatibility
-- [Technical Specification](../../kafscale-spec.md) - Data formats and wire protocol
+- [Architecture Overview](https://github.com/KafScale/platform/blob/main/docs/architecture.md) - Deep dive into KafScale design
+- [User Guide](https://github.com/KafScale/platform/blob/main/docs/user-guide.md) - Runtime behavior and configuration
+- [Operations Guide](https://github.com/KafScale/platform/blob/main/docs/operations.md) - Production deployment and maintenance
+- [Protocol Implementation](https://github.com/KafScale/platform/blob/main/docs/protocol.md) - Kafka protocol compatibility
+- [Technical Specification](https://github.com/KafScale/platform/blob/main/kafscale-spec.md) - Data formats and wire protocol
 
 ### Community
 
-- **GitHub**: [github.com/novatechflow/kafscale](https://github.com/novatechflow/kafscale)
-- **Discussions**: [github.com/novatechflow/kafscale/discussions](https://github.com/novatechflow/kafscale/discussions)
-- **Issues**: [github.com/novatechflow/kafscale/issues](https://github.com/novatechflow/kafscale/issues)
+- **GitHub**: [github.com/KafScale/platform](https://github.com/KafScale/platform)
+- **Discussions**: [github.com/KafScale/platform/discussions](https://github.com/KafScale/platform/discussions)
+- **Issues**: [github.com/KafScale/platform/issues](https://github.com/KafScale/platform/issues)
 
 ### Blog Posts
 
@@ -223,7 +240,7 @@ spring.kafka.listener.concurrency=10
 
 KafScale is open source under the Apache 2.0 license. Contributions are welcome!
 
-See [CONTRIBUTING.md](../../CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](https://github.com/KafScale/platform/blob/main/CONTRIBUTING.md) for guidelines.
 
 ## Comparison with Other Solutions
 
@@ -276,7 +293,7 @@ Both use S3-backed storage, but:
 
 ## Roadmap
 
-See [ROADMAP.md](../../docs/roadmap.md) for planned features and improvements.
+See [ROADMAP.md](https://github.com/KafScale/platform/blob/main/docs/roadmap.md) for planned features and improvements.
 
 ## Demo Enhancements Roadmap
 
@@ -308,14 +325,14 @@ The example demos are designed to be minimal and production-aware. Here are plan
 - [ ] Multi-sink patterns (Kafka + Database + Data Lake)
 - [ ] Monitoring dashboards for Flink/Spark metrics
 
-**Contribute**: Interested in helping implement these improvements? See [CONTRIBUTING.md](../../CONTRIBUTING.md) or discuss in [GitHub Discussions](https://github.com/novatechflow/kafscale/discussions).
+**Contribute**: Interested in helping implement these improvements? See [CONTRIBUTING.md](https://github.com/KafScale/platform/blob/main/CONTRIBUTING.md) or discuss in [GitHub Discussions](https://github.com/KafScale/platform/discussions).
 
 ## What You Should Know Now
 
 Congratulations! After completing this tutorial, you should be able to:
 
 - [ ] Explain what KafScale is and when to use it
-- [ ] Run the local demo (`make demo`) and platform demo (`make demo-guide-pf`)
+- [ ] Run the Compose quickstart and the E10 and E20 demos against it
 - [ ] Configure Spring Boot applications with proper KafScale settings
 - [ ] Choose the right deployment profile (default, cluster, local-lb)
 - [ ] Debug common issues using the troubleshooting guide
@@ -338,4 +355,4 @@ You've completed the KafScale Quickstart Guide! You should now be able to:
 
 ---
 
-For questions or feedback, please open an issue on [GitHub](https://github.com/novatechflow/kafscale/issues).
+For questions or feedback, please open an issue on [GitHub](https://github.com/KafScale/platform/issues).

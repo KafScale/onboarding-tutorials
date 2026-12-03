@@ -75,7 +75,7 @@ Syncs the entire repository to the remote host and runs `make` targets to build 
 ### What happens
 
 1. `rsync` the repo (excluding build artifacts per `rsync-exclude.txt`) to `~/kafscale/` on the remote
-2. `ssh` into remote, run `make docker-build` then `make demo-platform-bootstrap`
+2. `ssh` into the remote and, in a [KafScale/platform](https://github.com/KafScale/platform) checkout, run `make docker-build` then `make demo-platform-bootstrap`
 
 ### Walkthrough
 
@@ -132,10 +132,10 @@ Deploys using `docker compose` with pre-built or remotely-built container images
 
 ### Container image registry
 
-By default, images are pulled from the registry configured in `docker-compose.yaml` (`192.168.0.131:5100`). Override with:
+By default, images are pulled from `ghcr.io/kafscale` at tag `v2.2.0`, as configured in `docker-compose.yaml`. Override with:
 
 ```bash
-REGISTRY=myregistry.example.com TAG=v1.0 /deploy 192.168.1.50 --mode B
+REGISTRY=myregistry.example.com TAG=v2.2.0 /deploy 192.168.1.50 --mode B
 ```
 
 ---

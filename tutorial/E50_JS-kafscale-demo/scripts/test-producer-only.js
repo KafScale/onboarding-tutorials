@@ -1,7 +1,7 @@
 /**
  * Producer-Only Test
  * Tests if KafkaJS can produce messages to KafScale
- * Use with: kcat -b 127.0.0.1:39092 -t agent_requests -C
+ * Use with: kcat -b 127.0.0.1:9093 -t agent_requests -C
  */
 
 import { createProducer, topics } from '../src/kafka.js'
@@ -46,9 +46,9 @@ async function testProducer() {
     console.log(`   Offset: ${result[0].baseOffset}`)
     console.log()
     console.log('📋 To consume this message, run:')
-    console.log(`   kcat -b 127.0.0.1:39092 -t ${topics.requests} -C`)
+    console.log(`   kcat -b 127.0.0.1:9093 -t ${topics.requests} -C`)
     console.log('   or:')
-    console.log(`   kafka-console-consumer --bootstrap-server 127.0.0.1:39092 --topic ${topics.requests} --from-beginning`)
+    console.log(`   kafka-console-consumer --bootstrap-server 127.0.0.1:9093 --topic ${topics.requests} --from-beginning`)
     console.log()
 
   } catch (error) {
@@ -57,8 +57,8 @@ async function testProducer() {
     console.error()
     if (error.message.includes('ECONNREFUSED')) {
       console.error('Troubleshooting:')
-      console.error('  - Is KafScale running on 127.0.0.1:39092?')
-      console.error('  - Check with: lsof -i :39092')
+      console.error('  - Is KafScale running on 127.0.0.1:9093?')
+      console.error('  - Check with: lsof -i :9093')
     }
     process.exit(1)
 

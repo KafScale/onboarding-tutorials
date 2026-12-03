@@ -235,7 +235,7 @@ if ! kubectl get crd kafscaletopics.kafscale.io >/dev/null 2>&1; then
   kubectl apply -f deploy/helm/kafscale/crds/kafscaletopics.yaml
 fi
 kubectl -n "${LFS_DEMO_NAMESPACE}" apply -f - <<EOF
-apiVersion: kafscale.io/v1alpha1
+apiVersion: kafscale.io/v1
 kind: KafscaleTopic
 metadata:
   name: ${LFS_DEMO_TOPIC}

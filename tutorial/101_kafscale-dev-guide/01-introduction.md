@@ -1,17 +1,32 @@
+<!--
+Copyright 2025 Alexander Alten (novatechflow), NovaTechflow (novatechflow.com).
+This project is supported and financed by Scalytics, Inc. (www.scalytics.io).
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # What is KafScale?
 
 KafScale is a **Kafka-protocol compatible streaming platform** that separates compute from storage. Unlike traditional Kafka, KafScale uses **stateless brokers** and stores all data in **S3-compatible object storage**, making it simpler to operate and more cost-effective for many use cases.
 
-KafScale is Kafka protocol compatible for producers and consumers  
-(see claim: **KS-COMP-001**).
+KafScale is Kafka protocol compatible for producers and consumers.
 
-Note: Kafka transactions are not supported  
-(see claim: **KS-LIMIT-001**).
+Note: Kafka transactions are not supported.
 
 ## Key Characteristics
 
-- **Kafka-Compatible**: Uses the standard Kafka wire protocol, so your existing Kafka clients work without modification (see claim: **KS-COMP-001**)
-- **Stateless Brokers**: Brokers are ephemeral and can be scaled up or down without data movement (see claim: **KS-ARCH-001**)
+- **Kafka-Compatible**: Uses the standard Kafka wire protocol, so your existing Kafka clients work without modification
+- **Stateless Brokers**: Brokers are ephemeral and can be scaled up or down without data movement
 - **S3-Backed Storage**: All log segments are stored in S3 (or S3-compatible storage like MinIO)
 - **etcd Metadata**: Topic configuration and consumer offsets are stored in etcd
 - **Cloud-Native**: Designed for Kubernetes, but can run anywhere with Docker
@@ -39,7 +54,7 @@ Note: Kafka transactions are not supported
 
 ### ❌ Not Suitable For
 
-- **Transactional Workloads**: KafScale does not support exactly-once semantics or transactions (see claim: **KS-LIMIT-001**)
+- **Transactional Workloads**: KafScale does not support exactly-once semantics or transactions
 - **Log Compaction**: Compacted topics are not supported
 - **Ultra-Low Latency**: S3 storage adds latency compared to local disks (estimated 10-50ms additional overhead based on network and S3 response times)
 - **High-Throughput Single Partition**: Traditional Kafka may be faster for very high throughput on a single partition
@@ -100,19 +115,19 @@ KafScale implements the core Kafka APIs:
 - ✅ **Offset Management** (OffsetCommit, OffsetFetch)
 - ✅ **Topic Management** (CreateTopics, DeleteTopics)
 - ✅ **Metadata** (topic/broker discovery)
-- ✅ **Proto-compat**: Compatible with Kafka clients 2.x and 3.x (recommended: 3.4.x or older for best compatibility)
+- ✅ **Proto-compat**: Compatible with Kafka clients 2.x and 3.x. Kafka clients 3.9.x are tested.
 
 ### Client Compatibility Notes
 
 KafScale is compatible with standard Kafka clients, but stricter schema validation in newer clients (3.5+) may cause issues with certain requests (e.g., `ProduceResponse` schema mismatches).
 
 **Recommendations:**
-- **Java/Spring Boot**: Use Spring Boot 3.1.x (Kafka client 3.4.x) or ensure your client version is < 3.5.0 if you encounter protocol errors.
-- **Idempotence**: Always set `enable.idempotence=false` in your producers. KafScale does not support the `InitProducerId` API or sequence number validation handling required for idempotent producers.
+- **Java/Spring Boot**: Kafka clients 3.9.x are tested (the E10 and E20 poms use 3.9.2).
+- **Idempotence**: Default nontransactional idempotent producers are supported with `acks=all`. Leave `transactional.id` unset; transactions remain unsupported.
 - **Transactions**: Config `isolation.level=read_uncommitted` (default) as transactions are not supported.
 
 **Not supported** (by design):
-- ❌ Transactions and exactly-once semantics (see claim: **KS-LIMIT-001**)
+- ❌ Transactions and exactly-once semantics
 - ❌ Log compaction
 - ❌ Kafka Streams applications that rely on transactions or exactly-once semantics (stateless Streams processing without these features may work)
 - ❌ Flexible versions in some RPCs (may cause `recordErrors` serialization issues in newer clients)
@@ -127,7 +142,7 @@ Before moving to the next chapter, ensure you can answer these questions:
 - [ ] When should you use KafScale vs traditional Kafka?
 - [ ] What are the key limitations? (Hint: transactions, compaction, latency)
 - [ ] What does "Kafka protocol compatible" mean for your existing clients?
-- [ ] What configuration changes are required for producers? (Hint: `enable.idempotence`)
+- [ ] What configuration changes are required for producers? (Hint: transactions remain disabled)
 
 If you're unsure about any of these, review the relevant sections above before continuing.
 

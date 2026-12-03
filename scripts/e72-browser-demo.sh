@@ -21,7 +21,7 @@ set -euo pipefail
 NAMESPACE="${E72_NAMESPACE:-kafscale-demo}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-MANIFEST="$REPO_ROOT/examples/E72_browser-lfs-sdk-demo/k8s-deploy.yaml"
+MANIFEST="$REPO_ROOT/tutorial/E72_browser-lfs-sdk-demo/k8s-deploy.yaml"
 
 echo "=== E72 Browser LFS Demo (In-Cluster) ==="
 echo ""

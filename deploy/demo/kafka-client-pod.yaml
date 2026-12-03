@@ -23,7 +23,7 @@ metadata:
 spec:
   containers:
   - name: kafka-client
-    image: apache/kafka:3.9.1
+    image: apache/kafka:3.9.2
     command: ["/bin/bash", "-c", "sleep infinity"]
     resources:
       limits:

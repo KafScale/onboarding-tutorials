@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: flink-wordcount-app
-          image: ghcr.io/novatechflow/kafscale-flink-demo:dev
+          image: kafscale-flink-demo:dev
           imagePullPolicy: IfNotPresent
           env:
             - name: KAFSCALE_PROFILE

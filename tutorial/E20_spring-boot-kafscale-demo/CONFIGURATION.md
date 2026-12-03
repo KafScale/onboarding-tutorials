@@ -1,90 +1,55 @@
 # Spring Boot Demo Configuration
 
-This document describes how to configure the Spring Boot application to connect to the KafScale broker in different environments.
+This document describes how to point the Spring Boot application at KafScale in the supported environments.
 
-## Default Local Setup (simple)
+## Local run with the Docker Compose quickstart
 
-If you run the local demo (`make demo`), the broker is reachable at:
+Start the stack from the [local quickstart](https://kafscale.io/local-quickstart/). The proxy advertises `127.0.0.1:9093` to host clients.
 
+```bash
+git clone https://github.com/KafScale/platform.git
+(cd platform/deploy/docker-compose && docker compose up -d --wait)
+mvn spring-boot:run
 ```
-localhost:39092
+
+The default profile in `src/main/resources/application.yml` uses `127.0.0.1:9093`. Use `127.0.0.1` rather than `localhost`: on hosts where `localhost` resolves to `::1` first, the client tries an address that nothing listens on.
+
+Override the address with `SPRING_KAFKA_BOOTSTRAP_SERVERS` and `SPRING_KAFKA_ADMIN_PROPERTIES_BOOTSTRAP_SERVERS`.
+
+## Docker container
+
+Build the image locally. There is no published image:
+
+```bash
+docker build -t kafscale-spring-demo:dev .
 ```
 
-Use the default profile in `application.yml` (no host mapping required).
+Container clients cannot use `127.0.0.1:9093`. Join the Compose network and use the broker service, `broker:9092`:
 
----
+```bash
+docker run --rm -p 8093:8093 \
+  --network docker-compose_kafscale \
+  -e SPRING_KAFKA_BOOTSTRAP_SERVERS=broker:9092 \
+  -e SPRING_KAFKA_ADMIN_PROPERTIES_BOOTSTRAP_SERVERS=broker:9092 \
+  kafscale-spring-demo:dev
+```
 
-## Deep Dive: Advanced networking
+The network is named `<compose project>_kafscale`. Run `docker network ls` if your project directory has another name.
 
-Use these options when you are not using the default local demo or when you run inside containers.
+## Kubernetes Pod
 
-### (a) Local Run (via `mvn`) with port-forward
+Install KafScale with the [Kubernetes and Helm quickstart](https://kafscale.io/quickstart/). Broker pods advertise per-pod names such as `demo-broker-0.demo-broker-headless.kafscale.svc.cluster.local:9092`, which resolve only inside the cluster. `kubectl port-forward` to the broker cannot work, so the application has to run in a Pod.
 
-**Use case**: Running `mvn spring-boot:run` or `mvn exec:java` directly on your machine.
+The `cluster` profile connects to `kafscale-broker:9092`. For the quickstart cluster named `demo`, set the Service name in the Deployment:
 
-1.  **Network Setup**:
-    *   Update your `/etc/hosts` file (or Windows `hosts` file) to map the hostname to localhost.
-        ```bash
-        echo "127.0.0.1 kafscale-broker" | sudo tee -a /etc/hosts
-        ```
-    *   Ensure the port forwarding is active (provided by `make demo-guide-pf`).
-        ```bash
-        kubectl -n kafscale-demo port-forward svc/kafscale-broker 39092:39092
-        ```
+```yaml
+env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: cluster
+  - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+    value: demo-broker.kafscale.svc.cluster.local:9092
+  - name: SPRING_KAFKA_ADMIN_PROPERTIES_BOOTSTRAP_SERVERS
+    value: demo-broker.kafscale.svc.cluster.local:9092
+```
 
-2.  **Configuration**:
-    *   File: `src/main/resources/application.yml`
-    *   Value:
-        ```yaml
-        spring:
-          kafka:
-            bootstrap-servers: kafscale-broker:39092
-        ```
-
----
-
-### (b) Docker Container
-
-**Use case**: Running the app as a Docker container on your local machine.
-
-### Option 1: Host Networking (Linux/Simple)
-Running with `--network host` allows the container to share the host's networking stack.
-*   **Command**: `docker run --network host ...`
-*   **Config**: Same as "Local Run" (hosts file on host machine handles resolution, port forward on host handles traffic).
-
-### Option 2: Bridge Networking (Mac/Windows/Default)
-The container needs to reach the host machine where the port-forward is running.
-
-1.  **Network Setup**:
-    *   Services exposed on the host via `kubectl port-forward` are accessible via `host.docker.internal` (Docker Desktop).
-    *   You need to map `kafscale-broker` to the IP of `host.docker.internal` inside the container.
-    *   **Command**:
-        ```bash
-        docker run \
-          --add-host kafscale-broker:host-gateway \
-          ... \
-          ghcr.io/novatechflow/kafscale-spring-demo:dev
-        ```
-        *(Note: `host-gateway` resolves to the host IP).*
-
-2.  **Configuration**:
-    *   Env Var: `SPRING_KAFKA_BOOTSTRAP_SERVERS=kafscale-broker:39092`
-
----
-
-### (c) Kubernetes Pod
-
-**Use case**: Running inside the Kubernetes cluster (e.g., `make demo-guide-pf`).
-
-1.  **Network Setup**:
-    *   The internal Kubernetes Service `kafscale-broker` must expose port **39092**.
-    *   (Note: Since the default broker port is 9092, we patch the service to also listen on 39092 and forward to 9092).
-
-2.  **Configuration**:
-    *   The App Pod resolves `kafscale-broker` to the ClusterIP of the Service via KubeDNS.
-    *   Env Var Override in Deployment (`deploy/demo/spring-boot-app.yaml`):
-        ```yaml
-        env:
-          - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
-            value: kafscale-broker:39092
-        ```
+`deploy/demo/spring-boot-app.yaml` is a ready example for the self-contained stack in `deploy/demo`, which creates a cluster named `kafscale` in the namespace `kafscale-demo`.

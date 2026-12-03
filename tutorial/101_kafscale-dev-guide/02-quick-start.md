@@ -1,61 +1,64 @@
-# Quick Start: Local Demo + E10
+# Quick Start: Docker Compose + E10
 
-This section guides you through the local demo using `make demo`. It runs the broker and console as local Go processes and uses a small MinIO helper container for S3-compatible storage. No Docker Compose is used.
+This section starts KafScale with the Docker Compose development stack from the [local quickstart](https://kafscale.io/local-quickstart/) and runs the E10 Java client against it. The platform runs in containers, so you need no Go toolchain, Kubernetes cluster or cloud account.
 
 ## Overview
 
-We'll run a complete KafScale demo stack:
+The Compose stack runs:
 
-- **Embedded etcd**: Metadata storage (started by the demo)
-- **MinIO**: S3-compatible object storage (helper container)
-- **KafScale Broker**: Stateless broker (local process)
+- **etcd**: Metadata storage
+- **MinIO**: S3-compatible object storage for local testing
+- **KafScale Broker**: Stateless broker
+- **KafScale Proxy**: The Kafka endpoint for host clients, on `127.0.0.1:9093`
 - **KafScale Console**: UI for inspecting the cluster
 
-## Step 1: Clone the Repository
+Product images default to the published `v2.2.0` tag.
+
+## Step 1: Start the Stack
 
 ```bash
-git clone https://github.com/novatechflow/kafscale.git
-cd kafscale
+git clone https://github.com/KafScale/platform.git
+cd platform/deploy/docker-compose
+docker compose up -d --wait
+curl -fsS http://127.0.0.1:9094/readyz
 ```
 
-## Step 2: Build and Run the Local Demo
+> **Note:** MinIO is built inside Docker on first use, which can take several minutes.
 
-We provide a `Makefile` to automate building docker images and starting the cluster.
-
-This command starts the local demo:
-
-```bash
-make demo
-```
-
-> **Note:** The demo starts local Go processes and a MinIO helper container. The first run may take a few minutes.
+Host ports bind to the IPv4 loopback address only, and the proxy advertises `127.0.0.1:9093`. Use `127.0.0.1` rather than `localhost`: on hosts where `localhost` resolves to `::1` first, clients try an address that nothing listens on.
 
 ### System Check
 
-Once running, you should see logs streaming. You can verify the MinIO helper container in a separate terminal:
-
 ```bash
-docker ps
+docker compose ps
+printf 'hello from KafScale\n' | kcat -P -b 127.0.0.1:9093 -t quickstart
+kcat -C -b 127.0.0.1:9093 -t quickstart -o beginning -c 1 -e
 ```
 
-You should see:
-- `kafscale-minio` (Port 9000, 9001)
+All services should be healthy, and kcat should print the message back.
+
+## Step 2: Get the Tutorial Code
+
+In another terminal:
+
+```bash
+git clone https://github.com/KafScale/onboarding-tutorials.git
+cd onboarding-tutorials
+```
 
 ## Step 3: Run the E10 Java Client Demo
 
 **Estimated time**: 5-10 minutes (first-time build may take longer)
 
-In another terminal:
-
 ```bash
-cd examples/E10_java-kafka-client-demo
+cd tutorial/E10_java-kafka-client-demo
 mvn clean package exec:java
 ```
 
 What it does:
-- Connects to `localhost:39092`
+- Connects to `127.0.0.1:9093`
 - Creates a topic `demo-topic-1`
-- Produces 25 messages
+- Produces 25 messages with `acks=all` and idempotence enabled
 - Consumes 5 messages
 - Prints cluster metadata
 
@@ -65,47 +68,50 @@ You should see:
 - ✅ "Received message: key=key-0 value=message-0 partition=0 offset=0"
 - ✅ "Successfully consumed 5 messages."
 
+You can also read the stored records back:
+
+```bash
+kcat -C -b 127.0.0.1:9093 -t demo-topic-1 -o beginning -e
+```
+
 If you see connection errors, check [Troubleshooting](05-troubleshooting.md).
 
-## Step 4: Managing the Demo
+## Step 4: Managing the Stack
 
-### Stopping the Demo Cleanly
-Press `Ctrl+C` in the terminal running `make demo` to stop the local broker and console. Wait for the test process to exit before starting another demo.
-
-If you see ports still in use (39092/39093/39094), run:
 ```bash
-make stop-containers
+docker compose logs --tail=100 broker proxy
+docker compose down
 ```
-This stops the MinIO helper and frees broker ports.
+
+`down` keeps the local data volumes. `docker compose down -v` also deletes the stored data.
 
 ### Accessing Interfaces
 
-- **KafScale Console**: [http://localhost:48080/ui](http://localhost:48080/ui) (local demo uses port 48080)
-- **MinIO Console**: [http://localhost:9001](http://localhost:9001) (User/Pass: `minioadmin`)
-- **Prometheus Metrics**: [http://localhost:39093/metrics](http://localhost:39093/metrics)
-
-> **Note**: The platform demo (Chapter 4) uses port 8080 for the console instead of 48080 to avoid conflicts with common development ports.
+- **KafScale Console**: [http://127.0.0.1:3080/ui/](http://127.0.0.1:3080/ui/) (user `kafscaleadmin`, password `kafscale`)
+- **MinIO Console**: [http://127.0.0.1:9001](http://127.0.0.1:9001) (User/Pass: `minioadmin`)
+- **Proxy health**: [http://127.0.0.1:9094/readyz](http://127.0.0.1:9094/readyz)
 
 ## Troubleshooting
 
-If `make demo` fails, check:
-1.  **Ports**: Ensure ports `39092`, `39093`, `39094`, `48080`, `9000` are free.
-2.  **Docker Resource**: Ensure Docker has enough memory for the MinIO helper (recommended: 2GB+).
+If the stack does not start, check:
+1.  **Ports**: Ensure ports `9092`, `9093`, `9094`, `3080`, `8080`, `9000`, `9001` and `2379` are free (`lsof -i :9093` shows what uses a port).
+2.  **Docker Resources**: Ensure Docker has enough memory (recommended: 4GB+).
+3.  **Compose version**: `docker compose version` must report v2.20 or later.
 
 ## What You Should Know Now
 
 Before moving to the next chapter, verify you can:
 
-- [ ] Start the local demo with `make demo`
+- [ ] Start the Compose stack and see all services healthy
 - [ ] Run the E10 Java client demo successfully
 - [ ] Verify messages were produced and consumed
 - [ ] Access the KafScale Console UI
-- [ ] Stop the demo cleanly with Ctrl+C and `make stop-containers`
+- [ ] Stop the stack with `docker compose down`
 
 **Checkpoint**: If E10 produced and consumed messages successfully, you're ready to proceed!
 
 ## Next Steps
 
-Next, we'll configure a Spring Boot application and run the platform demo on kind (E20).
+Next, we'll configure a Spring Boot application and run it against the stack (E20).
 
 **Next**: [Spring Boot Configuration](03-spring-boot-configuration.md) →

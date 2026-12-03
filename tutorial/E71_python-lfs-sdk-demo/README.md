@@ -22,6 +22,8 @@ This demo showcases the Python LFS SDK for video uploads with different file siz
 - **Midsize** (50 MB) - Typical web video
 - **Large** (200 MB) - High-quality content
 
+> **Status:** This demo depends on `make lfs-demo` / `make lfs-demo-video` from a root Makefile that is not in this repository, and on the standalone `kafscale-lfs-proxy` image, which no longer exists. In KafScale v2.2.0 LFS is a feature of the unified `kafscale-proxy` image (`KAFSCALE_PROXY_LFS_ENABLED=true`). The demo has not been updated or verified against v2.2.0, so treat it as not runnable until it is ported.
+
 ## Prerequisites
 
 1. **Bring up the LFS demo stack** (keeps the cluster running for E70/E71):
@@ -50,7 +52,7 @@ pip install -e .
 ## Run the Demo
 
 ```bash
-cd examples/E71_python-lfs-sdk-demo
+cd tutorial/E71_python-lfs-sdk-demo
 
 # Run all video sizes (default)
 python demo.py

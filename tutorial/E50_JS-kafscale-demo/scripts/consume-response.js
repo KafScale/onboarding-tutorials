@@ -1,6 +1,6 @@
 /**
  * Response Consumer
- * Monitors agent.responses topic and displays results
+ * Monitors agent_responses topic and displays results
  * This represents the human panel receiving agent outputs
  */
 
@@ -16,7 +16,7 @@ try {
   console.log('✓ Connected to Kafka')
 } catch (error) {
   console.error('❌ Failed to connect to Kafka:', error.message)
-  console.error('Make sure Kafka/KafScale is running on localhost:9092')
+  console.error('Make sure Kafka/KafScale is running on 127.0.0.1:9093')
   process.exit(1)
 }
 

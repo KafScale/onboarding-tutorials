@@ -236,7 +236,7 @@ public final class WordCountSparkJob {
             }
 
             String bootstrapServers = envOrDefault("KAFSCALE_BOOTSTRAP_SERVERS",
-                    props.getProperty("kafscale.bootstrap.servers", "127.0.0.1:39092"));
+                    props.getProperty("kafscale.bootstrap.servers", "127.0.0.1:9093"));
             String topic = envOrDefault("KAFSCALE_TOPIC", props.getProperty("kafscale.topic", "demo-topic-1"));
             String groupId = envOrDefault("KAFSCALE_GROUP_ID", props.getProperty("kafscale.group.id", "spark-wordcount-demo"));
             String startingOffsets = envOrDefault("KAFSCALE_STARTING_OFFSETS",

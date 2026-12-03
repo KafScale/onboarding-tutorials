@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-apiVersion: kafscale.io/v1alpha1
+apiVersion: kafscale.io/v1
 kind: KafscaleCluster
 metadata:
   name: kafscale
@@ -23,8 +23,8 @@ spec:
     advertisedHost: kafscale-broker
     advertisedPort: 9092
     image:
-      repository: ghcr.io/novatechflow/kafscale-broker
-      tag: ""
+      repository: ghcr.io/kafscale/kafscale-broker
+      tag: v2.2.0
     replicas: 3
   s3:
     bucket: kafscale-snapshots

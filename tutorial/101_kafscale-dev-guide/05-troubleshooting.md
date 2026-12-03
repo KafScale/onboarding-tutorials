@@ -1,6 +1,23 @@
+<!--
+Copyright 2025 Alexander Alten (novatechflow), NovaTechflow (novatechflow.com).
+This project is supported and financed by Scalytics, Inc. (www.scalytics.io).
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # Troubleshooting
 
-This section covers common issues you might encounter when using the local demo or the platform demo.
+This section covers common issues you might encounter when using the Compose quickstart or a Kubernetes install.
 
 **Most common issues** (start here):
 1. [Connection refused](#problem-connection-refused-when-connecting-to-broker) - Broker not running or wrong port
@@ -24,37 +41,43 @@ org.apache.kafka.common.errors.TimeoutException: Failed to update metadata after
 
 **Possible Causes**:
 1. KafScale broker is not running.
-2. Wrong bootstrap server address (should be `localhost:39092` for local and platform demos).
-3. Port 39092 is not accessible.
+2. Wrong bootstrap server address (should be `127.0.0.1:9093` for the Compose quickstart).
+3. Port 9093 is not accessible.
 
 **Solutions**:
 
 1. **Verify port is listening**:
 ```bash
-lsof -i :39092
+lsof -i :9093
 ```
 
-2. **Local demo logs**: Check the terminal running `make demo`.
-
-3. **Platform demo logs**:
+2. **Compose stack logs**:
 ```bash
-kubectl -n kafscale-demo get pods
-kubectl -n kafscale-demo logs deployment/kafscale-broker
+cd platform/deploy/docker-compose
+docker compose ps
+docker compose logs --tail=100 broker proxy
+```
+
+3. **Kubernetes install logs** (namespace `kafscale` from the quickstart):
+```bash
+kubectl -n kafscale get pods
+kubectl -n kafscale logs '<broker-pod>'
 ```
 
 4. **Test connection**:
 ```bash
-telnet localhost 39092
+kcat -b 127.0.0.1:9093 -L
 ```
 
 ### Problem: Broker starts but immediately crashes
 
-**Local demo**: Check the terminal output from `make demo`.
+**Compose stack**: `docker compose logs broker` in `platform/deploy/docker-compose`.
 
-**Platform demo**:
+**Kubernetes install**:
 ```bash
-kubectl -n kafscale-demo logs deployment/kafscale-broker
-kubectl -n kafscale-demo logs deployment/kafscale-operator
+kubectl -n kafscale get pods
+kubectl -n kafscale logs '<broker-pod>'
+kubectl -n kafscale logs '<operator-pod>'
 ```
 
 ## Topic Issues
@@ -70,16 +93,17 @@ org.apache.kafka.common.errors.UnknownTopicOrPartitionException: This server doe
 
 1. **Create the topic manually**:
 ```bash
-# Note: Using localhost:39092 for external connection
-kafka-topics --bootstrap-server localhost:39092 \
+# Note: Using 127.0.0.1:9093 for external connection
+kafka-topics --bootstrap-server 127.0.0.1:9093 \
   --create \
   --topic your-topic \
-  --partitions 3
+  --partitions 3 \
+  --replication-factor 1
 ```
 
 2. **List existing topics**:
 ```bash
-kafka-topics --bootstrap-server localhost:39092 --list
+kafka-topics --bootstrap-server 127.0.0.1:9093 --list
 ```
 
 ## Consumer Group Issues
@@ -90,14 +114,14 @@ kafka-topics --bootstrap-server localhost:39092 --list
 
 1. **Check consumer group status**:
 ```bash
-kafka-consumer-groups --bootstrap-server localhost:39092 \
+kafka-consumer-groups --bootstrap-server 127.0.0.1:9093 \
   --describe \
   --group your-group-id
 ```
 
 2. **Reset offsets to beginning**:
 ```bash
-kafka-consumer-groups --bootstrap-server localhost:39092 \
+kafka-consumer-groups --bootstrap-server 127.0.0.1:9093 \
   --group your-group-id \
   --reset-offsets \
   --to-earliest \
@@ -111,19 +135,19 @@ kafka-consumer-groups --bootstrap-server localhost:39092 \
 
 **Symptoms**:
 ```
-Error starting userland proxy: listen tcp4 0.0.0.0:39092: bind: address already in use
+Error starting userland proxy: listen tcp4 0.0.0.0:9093: bind: address already in use
 ```
 
 **Solutions**:
 
 1. **Find process using the port**:
 ```bash
-lsof -i :39092
+lsof -i :9093
 ```
 
 2. **Stop conflicting service**:
 ```bash
-docker stop <container-id>
+docker stop '<container-id>'
 ```
 
 ## Application Issues
@@ -136,12 +160,13 @@ UnsupportedVersionException: The node does not support INIT_PRODUCER_ID ...
 ```
 
 **Cause**:
-Flink Kafka sink uses idempotent/transactional producer features for stronger guarantees. The current KafScale broker
-does not support `INIT_PRODUCER_ID`, so the producer fails.
+Older KafScale brokers or proxies do not support `INIT_PRODUCER_ID`. Upgrade the
+whole stack to use nontransactional idempotence. Flink exactly-once delivery still
+requires unsupported transactions; use `at-least-once` or `none`.
 
 **Solutions**:
 
-1. **Use delivery guarantee `none` and disable idempotence** (recommended for demos):
+1. **For older stacks, use delivery guarantee `none` and disable idempotence**:
    - Set `KAFSCALE_SINK_DELIVERY_GUARANTEE=none` and `KAFSCALE_SINK_ENABLE_IDEMPOTENCE=false`.
 
 2. **Disable the sink entirely**:
@@ -153,7 +178,7 @@ does not support `INIT_PRODUCER_ID`, so the producer fails.
 ### Problem: Spring Boot application won't start
 
 **Check**:
-1. **Bootstrap Servers**: Ensure `application.properties` uses `localhost:39092`.
+1. **Bootstrap Servers**: Ensure `application.properties` uses `127.0.0.1:9093`.
 2. **Port Conflicts**: The app runs on `8093`. Ensure it's free.
 
 ### Problem: Messages sent but not consumed
@@ -169,7 +194,7 @@ app.kafka.topic=orders
 
 2. **Consumer group is active**:
 ```bash
-kafka-consumer-groups --bootstrap-server localhost:39092 --list
+kafka-consumer-groups --bootstrap-server 127.0.0.1:9093 --list
 ```
 
 ### Problem: Flink offset commit fails with UNKNOWN_MEMBER_ID
@@ -203,7 +228,7 @@ logging.level.org.apache.kafka=DEBUG
 
 ### Inspect MinIO Bucket
 
-1. Open [http://localhost:9001](http://localhost:9001)
+1. Open [http://127.0.0.1:9001](http://127.0.0.1:9001)
 2. Login with `minioadmin` / `minioadmin`
 3. Browse `kafscale` bucket
 
@@ -221,6 +246,6 @@ After reviewing this troubleshooting guide, you should be able to:
 
 ## Getting Help
 
-If you're still stuck, please open an issue on [GitHub](https://github.com/novatechflow/kafscale/issues).
+If you're still stuck, please open an issue on [GitHub](https://github.com/KafScale/platform/issues).
 
 **Next**: [Next Steps](06-next-steps.md) →

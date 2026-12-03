@@ -19,13 +19,13 @@ This narrows down where the problem is.
 
 ### Terminal 1: Start kcat consumer
 ```bash
-kcat -b 127.0.0.1:39092 -t agent_requests -C
+kcat -b 127.0.0.1:9093 -t agent_requests -C
 ```
 
 Alternative with kafka-console-consumer:
 ```bash
 kafka-console-consumer \
-  --bootstrap-server 127.0.0.1:39092 \
+  --bootstrap-server 127.0.0.1:9093 \
   --topic agent_requests \
   --from-beginning
 ```
@@ -65,14 +65,14 @@ Should show:
 ### Terminal 2: Send message with kcat
 ```bash
 echo '{"test":"hello from kcat","timestamp":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' | \
-  kcat -b 127.0.0.1:39092 -t agent_requests -P
+  kcat -b 127.0.0.1:9093 -t agent_requests -P
 ```
 
 Alternative with kafka-console-producer:
 ```bash
 echo '{"test":"hello from kafka-console"}' | \
   kafka-console-producer \
-    --bootstrap-server 127.0.0.1:39092 \
+    --bootstrap-server 127.0.0.1:9093 \
     --topic agent_requests
 ```
 
@@ -98,13 +98,13 @@ Value: {"test":"hello from kcat","timestamp":"2026-01-08T..."}
 
 ### Terminal 1: Start kcat consumer
 ```bash
-kcat -b 127.0.0.1:39092 -t agent_requests -C
+kcat -b 127.0.0.1:9093 -t agent_requests -C
 ```
 
 ### Terminal 2: Send with kcat producer
 ```bash
 echo '{"test":"native to native"}' | \
-  kcat -b 127.0.0.1:39092 -t agent_requests -P
+  kcat -b 127.0.0.1:9093 -t agent_requests -P
 ```
 
 ### Expected Result
@@ -159,24 +159,24 @@ apt-get install kafkacat  # or kcat
 
 ### Check broker is listening
 ```bash
-lsof -i :39092
+lsof -i :9093
 # or
-nc -zv 127.0.0.1 39092
+nc -zv 127.0.0.1 9093
 ```
 
 ### List topics
 ```bash
-kcat -b 127.0.0.1:39092 -L
+kcat -b 127.0.0.1:9093 -L
 ```
 
 ### Consume from beginning
 ```bash
-kcat -b 127.0.0.1:39092 -t agent_requests -C -o beginning
+kcat -b 127.0.0.1:9093 -t agent_requests -C -o beginning
 ```
 
 ### Produce with key
 ```bash
-echo 'key1:{"value":"test"}' | kcat -b 127.0.0.1:39092 -t agent_requests -P -K:
+echo 'key1:{"value":"test"}' | kcat -b 127.0.0.1:9093 -t agent_requests -P -K:
 ```
 
 ---
@@ -196,12 +196,12 @@ test-consumer:
 
 # Quick kcat consumer
 kcat-consume:
-	@kcat -b 127.0.0.1:39092 -t agent_requests -C
+	@kcat -b 127.0.0.1:9093 -t agent_requests -C
 
 # Quick kcat producer (interactive)
 kcat-produce:
 	@echo "Type messages (Ctrl+D to finish):"
-	@kcat -b 127.0.0.1:39092 -t agent_requests -P
+	@kcat -b 127.0.0.1:9093 -t agent_requests -P
 ```
 
 ---
@@ -217,17 +217,17 @@ KAFKA_LOG_LEVEL=5 node scripts/test-producer-only.js
 
 **kcat:**
 ```bash
-kcat -b 127.0.0.1:39092 -t agent_requests -C -vvv
+kcat -b 127.0.0.1:9093 -t agent_requests -C -vvv
 ```
 
 ### Check message count
 ```bash
-kcat -b 127.0.0.1:39092 -t agent_requests -C -e -o beginning | wc -l
+kcat -b 127.0.0.1:9093 -t agent_requests -C -e -o beginning | wc -l
 ```
 
 ### View topic metadata
 ```bash
-kcat -b 127.0.0.1:39092 -t agent_requests -L
+kcat -b 127.0.0.1:9093 -t agent_requests -L
 ```
 
 ---

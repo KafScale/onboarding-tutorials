@@ -1,7 +1,7 @@
 /**
  * Human Panel (CLI)
  * Interactive interface for submitting tasks to agents
- * Produces messages to agent.requests topic
+ * Produces messages to agent_requests topic
  */
 
 import readline from 'readline'
@@ -24,7 +24,7 @@ try {
   console.log('✓ Connected to Kafka\n')
 } catch (error) {
   console.error('❌ Failed to connect to Kafka:', error.message)
-  console.error('Make sure Kafka/KafScale is running on localhost:9092')
+  console.error('Make sure Kafka/KafScale is running on 127.0.0.1:9093')
   process.exit(1)
 }
 
