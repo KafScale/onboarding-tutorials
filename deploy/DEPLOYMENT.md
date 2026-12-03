@@ -75,7 +75,7 @@ Syncs the entire repository to the remote host and runs `make` targets to build 
 ### What happens
 
 1. `rsync` the repo (excluding build artifacts per `rsync-exclude.txt`) to `~/kafscale/` on the remote
-2. `ssh` into remote, run `make docker-build` then `make demo-platform-bootstrap`
+2. `ssh` into the remote and, in a [KafScale/platform](https://github.com/KafScale/platform) checkout, run `make docker-build` then `make demo-platform-bootstrap`
 
 ### Walkthrough
 

@@ -22,6 +22,8 @@ This demo shows how to use the Java LFS SDK to:
 - Consume the pointer record via Kafka.
 - Resolve the blob from S3/MinIO.
 
+> **Status:** This demo depends on `make lfs-demo` / `make lfs-demo-video` from a root Makefile that is not in this repository, and on the standalone `kafscale-lfs-proxy` image, which no longer exists. In KafScale v2.2.0 LFS is a feature of the unified `kafscale-proxy` image (`KAFSCALE_PROXY_LFS_ENABLED=true`). The demo has not been updated or verified against v2.2.0, so treat it as not runnable until it is ported.
+
 ## Prerequisites
 
 1. **Bring up the LFS demo stack once** (from repo root, keeps the cluster running):
@@ -46,7 +48,7 @@ Or use `make port-forward` from this directory.
 ### Quick Start (with manual port-forwards)
 
 ```bash
-cd examples/E70_java-lfs-sdk-demo
+cd tutorial/E70_java-lfs-sdk-demo
 make run
 ```
 

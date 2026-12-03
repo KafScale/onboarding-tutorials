@@ -16,6 +16,7 @@ else
   echo "SKIP_SEED=1 set: skipping kcat seeding."
 fi
 
+export KAFSCALE_STARTING_OFFSETS="${KAFSCALE_STARTING_OFFSETS:-earliest}"
 printf "Running the Flink job in a standalone JVM (Web UI at http://localhost:8091)...\n"
 cd "${example_dir}"
 make run-jar-standalone

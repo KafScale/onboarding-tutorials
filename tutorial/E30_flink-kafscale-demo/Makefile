@@ -10,11 +10,11 @@ FLINK_REST_PORT ?= 8081
 JAR_PATH := target/flink-kafscale-demo.jar
 MAIN_CLASS := com.example.kafscale.flink.WordCountJob
 
-# Build with Java 11 to match the Flink runtime image.
 MVN_CMD ?= mvn
 
 KAFSCALE_BOOTSTRAP_SERVERS ?= broker:9092
 KAFSCALE_SETUP_PROFILE ?= default
+KAFSCALE_STARTING_OFFSETS ?= earliest
 
 .PHONY: help build-jar build-jar-standalone run-jar-standalone docker-net up down submit submit-local logs clean status
 
@@ -63,13 +63,13 @@ up: docker-net
 
 submit: build-jar
 	@docker run --rm --network $(FLINK_NET) -v "$(PWD)/target:/jars" \
-		-e KAFSCALE_BOOTSTRAP_SERVERS=$(KAFSCALE_BOOTSTRAP_SERVERS) -e KAFSCALE_FLINK_SUBMIT=true \
+		-e KAFSCALE_BOOTSTRAP_SERVERS=$(KAFSCALE_BOOTSTRAP_SERVERS) -e KAFSCALE_FLINK_SUBMIT=true -e KAFSCALE_STARTING_OFFSETS=$(KAFSCALE_STARTING_OFFSETS) \
 		$(FLINK_IMAGE) \
 		flink run -m $(FLINK_REST_HOST):$(FLINK_REST_PORT) -c $(MAIN_CLASS) /jars/$(notdir $(JAR_PATH)) --profile=$(KAFSCALE_SETUP_PROFILE)
 
 submit-local: build-jar
 	@docker run --rm --network $(FLINK_NET) -v "$(PWD)/target:/jars" \
-		-e KAFSCALE_BOOTSTRAP_SERVERS=$(KAFSCALE_BOOTSTRAP_SERVERS) -e KAFSCALE_FLINK_SUBMIT=true \
+		-e KAFSCALE_BOOTSTRAP_SERVERS=$(KAFSCALE_BOOTSTRAP_SERVERS) -e KAFSCALE_FLINK_SUBMIT=true -e KAFSCALE_STARTING_OFFSETS=$(KAFSCALE_STARTING_OFFSETS) \
 		$(FLINK_IMAGE) \
 		flink run -m $(FLINK_REST_HOST):$(FLINK_REST_PORT) -c $(MAIN_CLASS) /jars/$(notdir $(JAR_PATH)) --profile=$(KAFSCALE_SETUP_PROFILE)
 

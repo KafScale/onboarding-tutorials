@@ -15,7 +15,7 @@ git clone https://github.com/KafScale/platform.git
 
 See [Try KafScale locally](https://kafscale.io/local-quickstart/) for details and [Kubernetes and Helm quick start](https://kafscale.io/quickstart/) for a cluster install.
 
-**Prerequisites:** Docker with Compose v2.20+, JDK 17+, Maven 3.6+, `kcat`, `lsof`, Node.js 18+ (E50 only) and Apache Spark 3.5.0 (E40 only). `kubectl`, `kind` and `helm` are needed only for the Kubernetes chapters.
+**Prerequisites:** Docker with Compose v2.20+, JDK 17+, Maven 3.6+, `kcat`, `lsof`, Node.js 18+ (E50 only) and Apache Spark 3.5.x (E40 only). `kubectl`, `kind` and `helm` are needed only for the Kubernetes chapters.
 
 - Read the core guide: `tutorial/101_kafscale-dev-guide/README.md`
 - Follow the chapter flow: `tutorial/101_kafscale-dev-guide/SUMMARY.md`
@@ -31,7 +31,7 @@ See [Try KafScale locally](https://kafscale.io/local-quickstart/) for details an
   - `tutorial/E40_spark-kafscale-demo/` — Spark word count demo (E40)
   - `tutorial/E50_JS-kafscale-demo/` — KafkaJS agent-simulation demo (E50)
 - **Claims registry**: `tutorial/claims/`  
-  Single source of truth for architectural, compatibility, and limitation claims used throughout the docs.
+  Reference registry for architectural, compatibility, and limitation claims. It is not linked from the developer guide.
 - **Publishing workflows**: `tutorial/docuflow/`  
   Process docs for drafting, reviewing, and publishing tutorial content.
 - **Agent prompts**: `tutorial/agents/`  

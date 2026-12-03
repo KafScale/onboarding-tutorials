@@ -38,7 +38,6 @@ management:
 
 spring:
   kafka:
-    # Default profile: Connect to the Docker Compose quickstart proxy on 127.0.0.1:9093
     bootstrap-servers: 127.0.0.1:9093
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -48,7 +47,7 @@ spring:
       properties:
         linger.ms: 10
         batch.size: 16384
-        enable.idempotence: true # nontransactional retry deduplication
+        enable.idempotence: true
     consumer:
       group-id: kafscale-demo-group-${random.uuid}
       auto-offset-reset: earliest

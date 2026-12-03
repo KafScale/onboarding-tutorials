@@ -42,7 +42,7 @@ Before you begin, ensure you have:
 - **Maven 3.6+** (`mvn -version`)
 - **kcat** to produce and consume from the command line
 - **Node.js 18+** (`node --version`) for the E50 demo only
-- **Apache Spark 3.5.0** for the E40 demo only
+- **Apache Spark 3.5.x** for the E40 demo only
 - **make** command available
 - **curl** for API testing
 - **lsof** to find processes that hold a port

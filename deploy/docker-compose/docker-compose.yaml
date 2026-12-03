@@ -19,7 +19,10 @@
 #
 # Usage:
 #   cd deploy/docker-compose
-#   docker-compose up -d
+#   docker compose up -d --wait
+#
+# Pinned reference of the platform v2.2.0 Compose stack. The developer guide
+# starts the stack from a KafScale/platform checkout.
 #
 # Services:
 #   - etcd:        http://127.0.0.1:2379
@@ -137,8 +140,6 @@ services:
         condition: service_healthy
     environment:
       KAFSCALE_PROXY_ADDR: ":9092"
-      # The proxy advertises 127.0.0.1:9093, so only host clients can use it.
-      # Clients inside the compose network connect to broker:9092.
       KAFSCALE_PROXY_ADVERTISED_HOST: 127.0.0.1
       KAFSCALE_PROXY_ADVERTISED_PORT: "9093"
       KAFSCALE_PROXY_HEALTH_ADDR: ":9094"
@@ -164,11 +165,6 @@ services:
       retries: 10
     networks:
       - kafscale
-
-  # NOTE: The standalone lfs-proxy service has been removed.
-  # LFS is now a feature-flag on the unified proxy:
-  #   KAFSCALE_PROXY_LFS_ENABLED=true
-  # See the proxy service above for configuration.
 
   console:
     image: ${REGISTRY:-ghcr.io}/kafscale/kafscale-console:${TAG:-v2.2.0}

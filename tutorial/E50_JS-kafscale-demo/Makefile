@@ -78,6 +78,7 @@ topics-create:
 			kcat -b $(BOOTSTRAP) -L -t $$t >/dev/null; \
 		done; \
 	fi
+	@kcat -b $(BOOTSTRAP) -L | grep -q 'topic "agent_requests"' || { echo "topics missing" >&2; exit 1; }
 	@echo "✓ Topics created"
 
 # List all agent topics

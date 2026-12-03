@@ -96,7 +96,7 @@ review-eaat:
 	@echo ""
 	@echo "EAAT Review Agent v1 active"
 	@echo ""
-	@cat examples/agents/eaat-review.md | \
+	@cat agents/eaat-review.md | \
 	$(LLM_CMD) --context "$(TUTORIAL)" || true
 
 # ------------------------------------------
@@ -111,7 +111,7 @@ review-didactics:
 	@echo ""
 	@echo "Didactical Review Agent active"
 	@echo ""
-	@cat examples/agents/didactical-review.md | \
+	@cat agents/didactical-review.md | \
 	$(LLM_CMD) --context "$(TUTORIAL)" || true
 
 # ------------------------------------------
@@ -126,7 +126,7 @@ review-tech:
 	@echo ""
 	@echo "Technical Accuracy Review Agent v1 active"
 	@echo ""
-	@cat examples/agents/technical-accuracy-review.md | \
+	@cat agents/technical-accuracy-review.md | \
 	$(LLM_CMD) --context "$(TUTORIAL)" || true
 
 # ------------------------------------------

@@ -115,14 +115,14 @@ KafScale implements the core Kafka APIs:
 - ✅ **Offset Management** (OffsetCommit, OffsetFetch)
 - ✅ **Topic Management** (CreateTopics, DeleteTopics)
 - ✅ **Metadata** (topic/broker discovery)
-- ✅ **Proto-compat**: Compatible with Kafka clients 2.x and 3.x (recommended: 3.4.x or older for best compatibility)
+- ✅ **Proto-compat**: Compatible with Kafka clients 2.x and 3.x. Kafka clients 3.9.x are tested.
 
 ### Client Compatibility Notes
 
 KafScale is compatible with standard Kafka clients, but stricter schema validation in newer clients (3.5+) may cause issues with certain requests (e.g., `ProduceResponse` schema mismatches).
 
 **Recommendations:**
-- **Java/Spring Boot**: Use Spring Boot 3.1.x (Kafka client 3.4.x) or ensure your client version is < 3.5.0 if you encounter protocol errors.
+- **Java/Spring Boot**: Kafka clients 3.9.x are tested (the E10 and E20 poms use 3.9.2).
 - **Idempotence**: Default nontransactional idempotent producers are supported with `acks=all`. Leave `transactional.id` unset; transactions remain unsupported.
 - **Transactions**: Config `isolation.level=read_uncommitted` (default) as transactions are not supported.
 

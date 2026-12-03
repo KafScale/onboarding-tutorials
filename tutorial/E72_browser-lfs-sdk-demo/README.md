@@ -28,6 +28,8 @@ A Single Page Application (SPA) demonstrating the browser-native LFS SDK for upl
 - **No Node.js Required**: Pure browser JavaScript using fetch/XHR APIs
 - **No librdkafka**: Direct HTTP upload to LFS proxy
 
+> **Status:** This demo depends on `make lfs-demo` / `make lfs-demo-video` from a root Makefile that is not in this repository, and on the standalone `kafscale-lfs-proxy` image, which no longer exists. In KafScale v2.2.0 LFS is a feature of the unified `kafscale-proxy` image (`KAFSCALE_PROXY_LFS_ENABLED=true`). The demo has not been updated or verified against v2.2.0, so treat it as not runnable until it is ported.
+
 ## Quick Start
 
 ### 1. Start the LFS Demo Stack
@@ -57,7 +59,7 @@ make e72-browser-demo
 make e72-browser-demo-test
 
 # Or manually:
-cd examples/E72_browser-lfs-sdk-demo
+cd tutorial/E72_browser-lfs-sdk-demo
 python3 -m http.server 3000
 # Open http://localhost:3000
 ```

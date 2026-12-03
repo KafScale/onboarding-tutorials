@@ -36,7 +36,7 @@ This example demonstrates:
 
 - JDK 17+ (the job compiles to Java 11 bytecode)
 - Maven 3.6+
-- Apache Spark 3.5.0 (tested version - set `SPARK_HOME` or have `spark-submit` on PATH). `make run-jar-standalone` stops with an error if `spark-submit` is missing
+- Apache Spark 3.5.x (the pom uses 3.5.1; set `SPARK_HOME` or have `spark-submit` on PATH). `make run-jar-standalone` stops with an error if `spark-submit` is missing
 - Docker with Compose v2.20+ and `kcat` for the KafScale quickstart stack
 - KafScale running locally or in a cluster
 
@@ -329,9 +329,9 @@ curl http://localhost:4040/api/v1/applications
 
 ### Tested Configuration
 
-- **Spark version**: 3.5.0
+- **Spark version**: 3.5.x (pom 3.5.1)
 - **Kafka client**: 3.9.2 (via KafScale)
-- **Delta Lake**: 3.0.0 (when enabled)
+- **Delta Lake**: 3.2.0 (when enabled)
 - **Java**: 17+
 - **Scala**: 2.12
 

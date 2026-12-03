@@ -94,7 +94,7 @@ docker compose down
 ## Troubleshooting
 
 If the stack does not start, check:
-1.  **Ports**: Ensure ports `9092`, `9093`, `9094`, `3080`, `9000` and `2379` are free (`lsof -i :9093` shows what uses a port).
+1.  **Ports**: Ensure ports `9092`, `9093`, `9094`, `3080`, `8080`, `9000`, `9001` and `2379` are free (`lsof -i :9093` shows what uses a port).
 2.  **Docker Resources**: Ensure Docker has enough memory (recommended: 4GB+).
 3.  **Compose version**: `docker compose version` must report v2.20 or later.
 

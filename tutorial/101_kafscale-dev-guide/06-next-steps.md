@@ -86,10 +86,10 @@ See [Operations Guide](https://github.com/KafScale/platform/blob/main/docs/opera
 
 ### Metrics
 
-KafScale exposes Prometheus metrics on port 9093 (platform demo) or 39093 (local demo):
+In the Compose quickstart, the console scrapes broker metrics at `http://broker:8080/metrics` on the Compose network. Port 8080 is not published on the host, and `127.0.0.1:9093` is the Kafka proxy, not a metrics port.
 
 ```bash
-curl http://localhost:9093/metrics
+docker compose -f platform/deploy/docker-compose/docker-compose.yaml exec -T broker wget -qO- http://127.0.0.1:8080/metrics
 ```
 
 **Key metrics to monitor**:
@@ -181,7 +181,7 @@ See [Architecture Guide](https://github.com/KafScale/platform/blob/main/docs/arc
 
 Integrate KafScale metrics with your observability stack:
 
-- **Prometheus**: Scrape metrics from port 9093
+- **Prometheus**: Scrape broker metrics at `http://broker:8080/metrics` on the Compose network
 - **Datadog**: Use Prometheus integration
 - **New Relic**: Use Prometheus remote write
 - **Grafana Cloud**: Use Prometheus remote write

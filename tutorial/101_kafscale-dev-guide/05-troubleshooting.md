@@ -97,7 +97,8 @@ org.apache.kafka.common.errors.UnknownTopicOrPartitionException: This server doe
 kafka-topics --bootstrap-server 127.0.0.1:9093 \
   --create \
   --topic your-topic \
-  --partitions 3
+  --partitions 3 \
+  --replication-factor 1
 ```
 
 2. **List existing topics**:
@@ -227,7 +228,7 @@ logging.level.org.apache.kafka=DEBUG
 
 ### Inspect MinIO Bucket
 
-1. Open [http://localhost:9001](http://localhost:9001)
+1. Open [http://127.0.0.1:9001](http://127.0.0.1:9001)
 2. Login with `minioadmin` / `minioadmin`
 3. Browse `kafscale` bucket
 

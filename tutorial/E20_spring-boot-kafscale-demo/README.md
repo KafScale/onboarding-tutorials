@@ -101,11 +101,11 @@ docker run --rm -p 8093:8093 \
 
 ### Profile: `cluster` (Kubernetes In-Cluster)
 
-For running as a Pod in the same Kubernetes namespace as KafScale. Install KafScale first with the [Kubernetes and Helm quickstart](https://kafscale.io/quickstart/). The profile connects to the Service `kafscale-broker:9092`, so create the `KafscaleCluster` with the name `kafscale` (the quickstart uses `demo`, which gives `demo-broker:9092`; then set `SPRING_KAFKA_BOOTSTRAP_SERVERS` in the Deployment).
+For running as a Pod in the same Kubernetes namespace as KafScale. Install KafScale first with the [Kubernetes and Helm quickstart](https://kafscale.io/quickstart/). Then apply `deploy/demo/namespace.yaml`, `s3-secret.yaml`, `minio.yaml`, `kafscale-cluster.yaml` and `kafscale-topics.yaml` as in [chapter 07 step 3](../101_kafscale-dev-guide/07-flink-wordcount-demo.md), so the namespace and the `kafscale` cluster exist before you load the app image. The profile connects to the Service `kafscale-broker:9092`, so create the `KafscaleCluster` with the name `kafscale` (the quickstart uses `demo`, which gives `demo-broker:9092`; then set `SPRING_KAFKA_BOOTSTRAP_SERVERS` in the Deployment).
 
 ```bash
 docker build -t kafscale-spring-demo:dev .
-kind load docker-image kafscale-spring-demo:dev
+kind load docker-image kafscale-spring-demo:dev --name '<your kind cluster>'
 kubectl apply -f ../../deploy/demo/spring-boot-app.yaml
 ```
 

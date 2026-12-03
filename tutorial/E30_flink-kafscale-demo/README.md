@@ -140,7 +140,7 @@ All settings can be overridden via environment variables:
 - `KAFSCALE_BOOTSTRAP_SERVERS` - Kafka bootstrap servers (default: `127.0.0.1:9093`; `broker:9092` for Docker mode)
 - `KAFSCALE_TOPIC` - Input topic (default: `demo-topic-1`)
 - `KAFSCALE_GROUP_ID` - Consumer group ID (default: `flink-wordcount-group`)
-- `KAFSCALE_STARTING_OFFSETS` - Offset reset: `latest` or `earliest` (default: `latest`)
+- `KAFSCALE_STARTING_OFFSETS` - Offset reset: `latest` or `earliest` (default: `earliest`, so seeded messages are counted)
 
 ### Flink Runtime
 - `KAFSCALE_FLINK_REST_PORT` - Flink Web UI port (default: `8091`)
@@ -164,8 +164,7 @@ All settings can be overridden via environment variables:
 ### Kafka Sink (Output)
 - `KAFSCALE_SINK_ENABLED` - Enable Kafka sink (default: `true`)
 - `KAFSCALE_SINK_TOPIC` - Output topic (default: `demo-topic-1-counts`)
-- `KAFSCALE_SINK_ENABLE_IDEMPOTENCE` - Enable idempotent producer (default: `false`; nontransactional idempotence is supported)
-- `KAFSCALE_SINK_DELIVERY_GUARANTEE` - Delivery guarantee: `none` or `at-least-once` (default: `none`)
+- `KAFSCALE_SINK_ENABLE_IDEMPOTENCE` - Enable idempotent producer (default: `false`). To turn it on, set `KAFSCALE_SINK_ENABLE_IDEMPOTENCE=true` with `KAFSCALE_SINK_DELIVERY_GUARANTEE=at-least-once`. Exactly-once is not supported.
 
 ### Profile Selection
 - `KAFSCALE_PROFILE` or `KAFSCALE_SETUP_PROFILE` - Profile: `default`, `cluster`, or `local-lb`
@@ -267,7 +266,7 @@ kcat -C -b 127.0.0.1:9093 -t demo-topic-1-counts -o beginning -e -f '%k %s\n'
 
 **Possible causes:**
 - **Topic is empty**: Send test messages with the helper script
-- **Starting offsets set to `latest`**: Change to `earliest` with `KAFSCALE_STARTING_OFFSETS=earliest`
+- **Starting offsets set to `latest`**: The default is `earliest`. If you overrode it, set `KAFSCALE_STARTING_OFFSETS=earliest`
 - **Job hasn't processed records yet**: Check Flink Web UI for records consumed metric
 
 ### Consumer Rebalances Frequently
@@ -341,7 +340,7 @@ kcat -C -b 127.0.0.1:9093 -t demo-topic-1-counts -o beginning -e -f '%k %s\n'
 ### Reliability & Fault Tolerance
 - **RocksDB state backend**: Enable with `KAFSCALE_STATE_BACKEND=rocksdb` for large state support
 - **Savepoint workflows**: Implement manual and periodic savepoint triggers
-- **Exactly-once delivery**: Configure transactional Kafka sink with idempotent producers
+- **Exactly-once delivery**: Not supported. Use at-least-once with `KAFSCALE_SINK_ENABLE_IDEMPOTENCE=true` and `KAFSCALE_SINK_DELIVERY_GUARANTEE=at-least-once`
 - **Commit on checkpoint**: Enable `KAFSCALE_COMMIT_ON_CHECKPOINT=true` for offset commits
 
 ### Processing & Analytics

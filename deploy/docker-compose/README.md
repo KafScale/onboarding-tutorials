@@ -17,7 +17,7 @@ limitations under the License.
 
 # KafScale Docker Compose
 
-Local development platform using Docker Compose with the published KafScale images. This is the same stack as the [local quickstart](https://kafscale.io/local-quickstart/), copied here so the tutorials can be used without a platform checkout.
+Pinned reference of the [local quickstart](https://kafscale.io/local-quickstart/) Compose stack at v2.2.0, copied here so the tutorials can be used without a platform checkout. The developer guide starts the stack from a KafScale/platform checkout.
 
 ## Prerequisites
 
