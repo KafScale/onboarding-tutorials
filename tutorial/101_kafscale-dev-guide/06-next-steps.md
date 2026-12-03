@@ -183,7 +183,7 @@ See [Architecture Guide](https://github.com/KafScale/platform/blob/main/docs/arc
 
 Integrate KafScale metrics with your observability stack:
 
-- **Prometheus**: Scrape broker metrics at `http://127.0.0.1:19093/metrics` inside the broker container
+- **Prometheus**: Scrape broker metrics at `http://broker:19093/metrics` on the Compose network
 - **Datadog**: Use Prometheus integration
 - **New Relic**: Use Prometheus remote write
 - **Grafana Cloud**: Use Prometheus remote write
