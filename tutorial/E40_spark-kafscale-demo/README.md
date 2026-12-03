@@ -5,13 +5,16 @@ A streaming word count application using Apache Spark Structured Streaming to pr
 ## Quick Start
 
 ```bash
-# 1. Start KafScale from repo root
-cd ../..
-make demo
+# 1. Start KafScale with Docker Compose (see https://kafscale.io/local-quickstart/)
+git clone https://github.com/KafScale/platform.git
+(cd platform/deploy/docker-compose && docker compose up -d --wait)
 
-# 2. Run Spark job
-cd examples/E40_spark-kafscale-demo
+# 2. Run the Spark job (needs spark-submit, see Prerequisites)
+cd tutorial/E40_spark-kafscale-demo
 make run-jar-standalone
+
+# 3. In a second terminal, send some words
+echo "hello kafscale hello spark" | kcat -P -b 127.0.0.1:9093 -t demo-topic-1
 ```
 
 The job will:
@@ -31,9 +34,10 @@ This example demonstrates:
 
 ## Prerequisites
 
-- Java 11+
-- Apache Spark 3.5.0 (tested version - set `SPARK_HOME` or have `spark-submit` on PATH)
+- JDK 17+ (the job compiles to Java 11 bytecode)
 - Maven 3.6+
+- Apache Spark 3.5.0 (tested version - set `SPARK_HOME` or have `spark-submit` on PATH). `make run-jar-standalone` stops with an error if `spark-submit` is missing
+- Docker with Compose v2.20+ and `kcat` for the KafScale quickstart stack
 - KafScale running locally or in a cluster
 
 ## Documentation References
@@ -47,7 +51,7 @@ This example demonstrates:
 ### Basic Execution
 
 ```bash
-# Run with defaults (connects to localhost:39092)
+# Run with defaults (connects to 127.0.0.1:9093)
 make run-jar-standalone
 ```
 
@@ -73,7 +77,7 @@ KAFSCALE_SETUP_PROFILE=local-lb SPARK_MASTER=local[4] make run-jar-standalone
 All settings can be overridden via environment variables:
 
 ### Connection & Topics
-- `KAFSCALE_BOOTSTRAP_SERVERS` - Kafka bootstrap servers (default: `127.0.0.1:39092`)
+- `KAFSCALE_BOOTSTRAP_SERVERS` - Kafka bootstrap servers (default: `127.0.0.1:9093`)
 - `KAFSCALE_TOPIC` - Input topic (default: `demo-topic-1`)
 - `KAFSCALE_GROUP_ID` - Consumer group ID (default: `spark-kafscale-wordcount-${random-uuid}`)
 - `KAFSCALE_STARTING_OFFSETS` - Offset reset: `latest` or `earliest` (default: `latest`)
@@ -92,7 +96,7 @@ All settings can be overridden via environment variables:
 - `KAFSCALE_SETUP_PROFILE` - Profile: `default`, `cluster`, or `local-lb`
 
 **Profiles:**
-- `default` - Local broker on `127.0.0.1:39092`
+- `default` - Local broker on `127.0.0.1:9093`
 - `cluster` - In-cluster broker at `kafscale-broker:9092`
 - `local-lb` - Remote broker via load balancer on `localhost:59092`
 
@@ -245,9 +249,9 @@ curl http://localhost:4040/api/v1/applications
 **Symptom:** `Connection refused` or `Failed to construct kafka consumer`
 
 **Fix:**
-1. Verify KafScale is running: `docker ps | grep kafscale`
-2. Check bootstrap server matches profile (default: `127.0.0.1:39092`)
-3. Test connectivity: `nc -zv 127.0.0.1 39092`
+1. Verify KafScale is running: `docker compose ps` in `platform/deploy/docker-compose`
+2. Check bootstrap server matches profile (default: `127.0.0.1:9093`)
+3. Test connectivity: `nc -zv 127.0.0.1 9093`
 
 ### No Output in Console
 
@@ -326,9 +330,9 @@ curl http://localhost:4040/api/v1/applications
 ### Tested Configuration
 
 - **Spark version**: 3.5.0
-- **Kafka client**: 3.9.1 (via KafScale)
+- **Kafka client**: 3.9.2 (via KafScale)
 - **Delta Lake**: 3.0.0 (when enabled)
-- **Java**: 11+
+- **Java**: 17+
 - **Scala**: 2.12
 
 ## Next Level Extensions

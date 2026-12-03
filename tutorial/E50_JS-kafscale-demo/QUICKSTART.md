@@ -12,7 +12,7 @@ A modern Kanban board interface where you can:
 
 ### 1. Install and Setup
 ```bash
-cd examples/E50_JS-kafscale-demo
+cd tutorial/E50_JS-kafscale-demo
 make install
 make setup
 ```
@@ -72,7 +72,7 @@ Navigate to: **http://localhost:3000**
 ## 🔧 Configuration
 
 Edit `config/agent-config.json` to change:
-- Kafka broker address (currently: `127.0.0.1:39092`)
+- Kafka broker address (currently: `127.0.0.1:9093`)
 - Topic names
 - Agent system prompt
 - LLM settings

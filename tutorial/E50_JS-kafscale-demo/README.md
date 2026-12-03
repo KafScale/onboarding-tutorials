@@ -22,7 +22,7 @@ A demonstration of **queue-driven agent architecture** using Kafka topics for or
        │ produce
        ▼
 ┌──────────────────────┐
-│ agent.requests       │  (Kafka topic)
+│ agent_requests       │  (Kafka topic)
 │ (Kafka topic)        │
 └──────┬───────────────┘
        │ consume
@@ -36,7 +36,7 @@ A demonstration of **queue-driven agent architecture** using Kafka topics for or
        │ produce
        ▼
 ┌──────────────────────┐
-│ agent.responses      │  (Kafka topic)
+│ agent_responses      │  (Kafka topic)
 │ (Kafka topic)        │
 └──────┬───────────────┘
        │ consume
@@ -75,8 +75,8 @@ E50_JS-kafscale-demo/
 
 ### Prerequisites
 
-- **Kafka or KafScale** running on `localhost:9092`
-- **Node.js 18+** installed
+- **KafScale** running from the [Docker Compose quickstart](https://kafscale.io/local-quickstart/) (proxy on `127.0.0.1:9093`)
+- **Node.js 18+** and **kcat** installed
 
 ### 1. Install Dependencies
 
@@ -92,9 +92,9 @@ make setup
 ```
 
 This creates three topics:
-- `agent.requests` - Tasks from human → agent
-- `agent.internal` - (Optional) Agent scratchpad/logs
-- `agent.responses` - Results from agent → human
+- `agent_requests` - Tasks from human → agent
+- `agent_internal` - (Optional) Agent scratchpad/logs
+- `agent_responses` - Results from agent → human
 
 ### 3. Run the Demo
 
@@ -184,12 +184,12 @@ All configuration is in `config/agent-config.json`:
 {
   "kafka": {
     "clientId": "js-agent-demo",
-    "brokers": ["localhost:9092"]
+    "brokers": ["127.0.0.1:9093"]
   },
   "topics": {
-    "requests": "agent.requests",
-    "internal": "agent.internal",
-    "responses": "agent.responses"
+    "requests": "agent_requests",
+    "internal": "agent_internal",
+    "responses": "agent_responses"
   },
   "agent": {
     "systemPrompt": "You are a helpful technical writing agent.",
@@ -354,7 +354,7 @@ This demo illustrates:
 Ready to take this further? Try:
 
 - [ ] Replace LLM stub with real API (Anthropic, OpenAI, etc.)
-- [ ] Add `agent.internal` topic for agent scratchpad/thinking logs
+- [ ] Add `agent_internal` topic for agent scratchpad/thinking logs
 - [ ] Implement retry logic with dead-letter topic
 - [ ] Build a web UI instead of CLI (React + WebSockets)
 - [ ] Add multiple agents consuming from same topic (load balancing)

@@ -9,7 +9,7 @@ These tests help isolate whether issues are in producer, consumer, or broker.
 **Terminal 1:**
 ```bash
 make kcat-consume
-# or: kcat -b 127.0.0.1:39092 -t agent_requests -C
+# or: kcat -b 127.0.0.1:9093 -t agent_requests -C
 ```
 
 **Terminal 2:**
@@ -32,7 +32,7 @@ make test-consumer
 
 **Terminal 2:**
 ```bash
-echo '{"test":"hello"}' | kcat -b 127.0.0.1:39092 -t agent_requests -P
+echo '{"test":"hello"}' | kcat -b 127.0.0.1:9093 -t agent_requests -P
 # or: make kcat-produce (then type message)
 ```
 
@@ -88,8 +88,8 @@ make topics                 # List topics
 
 ### Check Connectivity
 ```bash
-lsof -i :39092              # Is broker listening?
-nc -zv 127.0.0.1 39092      # Can we connect?
+lsof -i :9093              # Is broker listening?
+nc -zv 127.0.0.1 9093      # Can we connect?
 ```
 
 ---
@@ -98,7 +98,7 @@ nc -zv 127.0.0.1 39092      # Can we connect?
 
 ### "ECONNREFUSED"
 - Broker not running on expected port
-- Check: `lsof -i :39092`
+- Check: `lsof -i :9093`
 
 ### "BrokerNotFound"
 - Metadata issue (broker ID mismatch)
@@ -114,4 +114,3 @@ nc -zv 127.0.0.1 39092      # Can we connect?
 
 - [MIXED-TEST-GUIDE.md](MIXED-TEST-GUIDE.md) - Complete testing guide
 - [KAFSCALE-COMPATIBILITY.md](KAFSCALE-COMPATIBILITY.md) - Technical details
-- [CURRENT-STATUS.md](CURRENT-STATUS.md) - Current implementation status

@@ -15,27 +15,24 @@
 #
 # KafScale Local Development Platform
 # ====================================
-# Uses images from local registry at 192.168.0.131:5100
+# Uses images from ghcr.io/kafscale. Set REGISTRY and TAG to use another registry.
 #
 # Usage:
 #   cd deploy/docker-compose
 #   docker-compose up -d
 #
 # Services:
-#   - etcd:        http://localhost:2379
-#   - minio:       http://localhost:9000 (console: http://localhost:9001)
-#   - broker:      localhost:9092
-#   - lfs-proxy:   localhost:9092 (kafka), http://localhost:8080 (HTTP API)
-#   - console:     http://localhost:3080
+#   - etcd:        http://127.0.0.1:2379
+#   - minio:       http://127.0.0.1:9000 (console: http://127.0.0.1:9001)
+#   - broker:      127.0.0.1:9092
+#   - proxy:       127.0.0.1:9093 (kafka), http://127.0.0.1:8080 (HTTP API)
+#   - console:     http://127.0.0.1:3080/ui/
 #
 # Test LFS upload:
-#   curl -X POST http://localhost:8080/lfs/produce \
+#   curl -X POST http://127.0.0.1:8080/lfs/produce \
 #     -H "X-Kafka-Topic: test-topic" \
 #     -H "Content-Type: application/octet-stream" \
 #     --data-binary @myfile.bin
-
-x-registry: &registry "192.168.0.131:5100"
-x-tag: &tag "dev"
 
 services:
   # ==========================================================================
@@ -43,7 +40,7 @@ services:
   # ==========================================================================
 
   etcd:
-    image: quay.io/coreos/etcd:v3.5.12
+    image: quay.io/coreos/etcd:v3.5.33@sha256:d367cba7801b29d2f7481bb56802894658ec8a647834509118c81f77f721381b
     container_name: kafscale-etcd-dc
     command:
       - etcd
@@ -57,8 +54,8 @@ services:
       - --initial-cluster-state=new
       - --initial-cluster-token=kafscale-local
     ports:
-      - "2379:2379"
-      - "2380:2380"
+      - "127.0.0.1:2379:2379"
+      - "127.0.0.1:2380:2380"
     volumes:
       - etcd-data:/etcd-data
     healthcheck:
@@ -70,39 +67,25 @@ services:
       - kafscale
 
   minio:
-    image: minio/minio:latest
+    image: kafscale-minio:local
+    build:
+      context: https://github.com/KafScale/platform.git#v2.2.0
+      dockerfile: test/e2e/minio.Dockerfile
     container_name: kafscale-minio-dc
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     ports:
-      - "9000:9000"   # S3 API
-      - "9001:9001"   # Console
+      - "127.0.0.1:9000:9000"   # S3 API
+      - "127.0.0.1:9001:9001"   # Console
     volumes:
       - minio-data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5
-    networks:
-      - kafscale
-
-  minio-init:
-    image: minio/mc:latest
-    container_name: kafscale-minio-init-dc
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 minioadmin minioadmin;
-      mc mb local/kafscale --ignore-existing;
-      mc anonymous set download local/kafscale;
-      echo 'Bucket kafscale created';
-      exit 0;
-      "
     networks:
       - kafscale
 
@@ -111,21 +94,20 @@ services:
   # ==========================================================================
 
   broker:
-    image: ${REGISTRY:-192.168.0.131:5100}/kafscale/kafscale-broker:${TAG:-dev}
+    image: ${REGISTRY:-ghcr.io}/kafscale/kafscale-broker:${TAG:-v2.2.0}
     container_name: kafscale-broker-dc
     depends_on:
       etcd:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
     environment:
       KAFSCALE_BROKER_ID: "0"
       KAFSCALE_BROKER_ADDR: ":9092"
       KAFSCALE_BROKER_HOST: "broker"
       KAFSCALE_BROKER_PORT: "9092"
-      KAFSCALE_BROKER_ETCD_ENDPOINTS: "http://etcd:2379"
-      KAFSCALE_BROKER_DATA_DIR: "/data"
-      KAFSCALE_BROKER_LOG_LEVEL: "info"
+      KAFSCALE_ETCD_ENDPOINTS: "http://etcd:2379"
+      KAFSCALE_LOG_LEVEL: "info"
       # S3 settings (broker uses KAFSCALE_S3_* not KAFSCALE_BROKER_S3_*)
       KAFSCALE_S3_BUCKET: "kafscale"
       KAFSCALE_S3_REGION: "us-east-1"
@@ -134,7 +116,7 @@ services:
       KAFSCALE_S3_SECRET_KEY: "minioadmin"
       KAFSCALE_S3_PATH_STYLE: "true"
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     volumes:
       - broker-data:/data
     healthcheck:
@@ -145,58 +127,36 @@ services:
     networks:
       - kafscale
 
-  lfs-proxy:
-    image: ${REGISTRY:-192.168.0.131:5100}/kafscale/kafscale-lfs-proxy:${TAG:-dev}
-    container_name: kafscale-lfs-proxy-dc
+  proxy:
+    image: ${REGISTRY:-ghcr.io}/kafscale/kafscale-proxy:${TAG:-v2.2.0}
+    container_name: kafscale-proxy-dc
     depends_on:
       etcd:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
       broker:
         condition: service_healthy
     environment:
-      # Kafka proxy settings
-      KAFSCALE_LFS_PROXY_ADDR: ":9093"
-      KAFSCALE_LFS_PROXY_ADVERTISED_HOST: "lfs-proxy"
-      KAFSCALE_LFS_PROXY_ADVERTISED_PORT: "9093"
-      KAFSCALE_LFS_PROXY_ETCD_ENDPOINTS: "http://etcd:2379"
-      KAFSCALE_LFS_PROXY_BACKENDS: "broker:9092"
-      # HTTP API settings
+      KAFSCALE_PROXY_ADDR: ":9092"
+      # The proxy advertises 127.0.0.1:9093, so only host clients can use it.
+      # Clients inside the compose network connect to broker:9092.
+      KAFSCALE_PROXY_ADVERTISED_HOST: 127.0.0.1
+      KAFSCALE_PROXY_ADVERTISED_PORT: "9093"
+      KAFSCALE_PROXY_HEALTH_ADDR: ":9094"
+      KAFSCALE_PROXY_ETCD_ENDPOINTS: "http://etcd:2379"
+      KAFSCALE_PROXY_BACKENDS: "broker:9092"
+      KAFSCALE_PROXY_LFS_ENABLED: "true"
       KAFSCALE_LFS_PROXY_HTTP_ADDR: ":8080"
-      # Health & Metrics
-      KAFSCALE_LFS_PROXY_HEALTH_ADDR: ":9094"
-      KAFSCALE_LFS_PROXY_METRICS_ADDR: ":9095"
-      # S3 settings
+      KAFSCALE_LFS_PROXY_BACKENDS: "broker:9092"
       KAFSCALE_LFS_PROXY_S3_BUCKET: "kafscale"
       KAFSCALE_LFS_PROXY_S3_REGION: "us-east-1"
       KAFSCALE_LFS_PROXY_S3_ENDPOINT: "http://minio:9000"
       KAFSCALE_LFS_PROXY_S3_ACCESS_KEY: "minioadmin"
       KAFSCALE_LFS_PROXY_S3_SECRET_KEY: "minioadmin"
       KAFSCALE_LFS_PROXY_S3_FORCE_PATH_STYLE: "true"
-      KAFSCALE_LFS_PROXY_S3_ENSURE_BUCKET: "true"
-      # Blob settings (Beast mode)
-      KAFSCALE_LFS_PROXY_MAX_BLOB_SIZE: "7516192768"  # 7GB
-      KAFSCALE_LFS_PROXY_CHUNK_SIZE: "16777216"       # 16MB
-      # HTTP timeouts for large uploads
-      KAFSCALE_LFS_PROXY_HTTP_READ_TIMEOUT_SEC: "1800"
-      KAFSCALE_LFS_PROXY_HTTP_WRITE_TIMEOUT_SEC: "1800"
-      KAFSCALE_LFS_PROXY_HTTP_IDLE_TIMEOUT_SEC: "120"
-      # Logging
-      KAFSCALE_LFS_PROXY_LOG_LEVEL: "info"
-      # Traceability (LFS Ops Tracker)
-      KAFSCALE_LFS_TRACKER_ENABLED: "true"
-      KAFSCALE_LFS_TRACKER_TOPIC: "__lfs_ops_state"
-      KAFSCALE_LFS_TRACKER_BATCH_SIZE: "100"
-      KAFSCALE_LFS_TRACKER_FLUSH_MS: "100"
-      KAFSCALE_LFS_TRACKER_ENSURE_TOPIC: "true"
-      KAFSCALE_LFS_TRACKER_PARTITIONS: "3"
-      KAFSCALE_LFS_TRACKER_REPLICATION_FACTOR: "1"
     ports:
-      - "9093:9093"   # Kafka protocol (LFS)
-      - "8080:8080"   # HTTP API
-      - "9094:9094"   # Health
-      - "9095:9095"   # Metrics
+      - "127.0.0.1:9093:9092"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9094:9094"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:9094/readyz || exit 1"]
       interval: 10s
@@ -205,8 +165,13 @@ services:
     networks:
       - kafscale
 
+  # NOTE: The standalone lfs-proxy service has been removed.
+  # LFS is now a feature-flag on the unified proxy:
+  #   KAFSCALE_PROXY_LFS_ENABLED=true
+  # See the proxy service above for configuration.
+
   console:
-    image: ${REGISTRY:-192.168.0.131:5100}/kafscale/kafscale-console:${TAG:-dev}
+    image: ${REGISTRY:-ghcr.io}/kafscale/kafscale-console:${TAG:-v2.2.0}
     container_name: kafscale-console-dc
     depends_on:
       etcd:
@@ -217,7 +182,6 @@ services:
       KAFSCALE_CONSOLE_HTTP_ADDR: ":3080"
       KAFSCALE_CONSOLE_ETCD_ENDPOINTS: "http://etcd:2379"
       KAFSCALE_CONSOLE_BROKER_METRICS_URL: "http://broker:8080/metrics"
-      KAFSCALE_CONSOLE_LOG_LEVEL: "info"
       KAFSCALE_UI_USERNAME: "kafscaleadmin"
       KAFSCALE_UI_PASSWORD: "kafscale"
       # Traceability (LFS Console Dashboard)
@@ -231,9 +195,9 @@ services:
       KAFSCALE_CONSOLE_LFS_S3_SECRET_KEY: "minioadmin"
       KAFSCALE_CONSOLE_LFS_S3_PRESIGN_TTL: "300"
     ports:
-      - "3080:3080"
+      - "127.0.0.1:3080:3080"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3080/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3080/healthz || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -245,15 +209,16 @@ services:
   # ==========================================================================
 
   e72-browser-demo:
-    image: ${REGISTRY:-192.168.0.131:5100}/kafscale/kafscale-e72-browser-demo:${TAG:-dev}
+    image: ${BROWSER_DEMO_IMAGE:-${REGISTRY:-ghcr.io}/kafscale/kafscale-e72-browser-demo:${TAG:-v2.2.0}}
     container_name: kafscale-e72-demo-dc
+    profiles: ["demo"]
     depends_on:
-      lfs-proxy:
+      proxy:
         condition: service_healthy
     ports:
-      - "3072:80"
+      - "127.0.0.1:3072:8080"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost/index.html || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/index.html || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -265,14 +230,14 @@ services:
   # ==========================================================================
 
   # operator:
-  #   image: ${REGISTRY:-192.168.0.131:5100}/kafscale/kafscale-operator:${TAG:-dev}
+  #   image: ${REGISTRY:-ghcr.io}/kafscale/kafscale-operator:${TAG:-v2.2.0}
   #   container_name: kafscale-operator-dc
   #   depends_on:
   #     etcd:
   #       condition: service_healthy
   #   environment:
   #     KAFSCALE_OPERATOR_ETCD_ENDPOINTS: "http://etcd:2379"
-  #     KAFSCALE_OPERATOR_BROKER_IMAGE: "${REGISTRY:-192.168.0.131:5100}/kafscale/kafscale-broker:${TAG:-dev}"
+  #     KAFSCALE_OPERATOR_BROKER_IMAGE: "${REGISTRY:-ghcr.io}/kafscale/kafscale-broker:${TAG:-v2.2.0}"
   #     KAFSCALE_OPERATOR_LOG_LEVEL: "info"
   #   networks:
   #     - kafscale

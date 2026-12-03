@@ -7,7 +7,7 @@ KafkaJSBrokerNotFound: Broker 1 not found in the cached metadata
 TimeoutNegativeWarning: -1767887275900 is a negative number
 ```
 
-**Root Cause:** KafkaJS was trying to route to specific broker IDs that KafScale abstracts behind a single endpoint (`127.0.0.1:29092`).
+**Root Cause:** KafkaJS was trying to route to specific broker IDs that KafScale abstracts behind a single endpoint (`127.0.0.1:9093`).
 
 ## Solution Applied
 
@@ -116,14 +116,14 @@ Created comprehensive guides:
 ### Before (Broken):
 ```
 Client: "Route to broker.id = 1"
-KafScale: "I only expose 127.0.0.1:29092"
+KafScale: "I only expose 127.0.0.1:9093"
 Client: "Can't find broker 1!"
 💥 CRASH
 ```
 
 ### After (Working):
 ```
-Client: "Connect to 127.0.0.1:29092"
+Client: "Connect to 127.0.0.1:9093"
 KafScale: "Here's your logical broker"
 Client: "Metadata changed? Refresh."
 KafScale: "Still one broker, all good"

@@ -5,13 +5,16 @@ A streaming word count application using Apache Flink 1.18 to process Kafka mess
 ## Quick Start (Standalone Mode)
 
 ```bash
-# 1. Start KafScale from repo root
-cd ../..
-make demo
+# 1. Start KafScale with Docker Compose (see https://kafscale.io/local-quickstart/)
+git clone https://github.com/KafScale/platform.git
+(cd platform/deploy/docker-compose && docker compose up -d --wait)
 
 # 2. Run the Flink job locally (with Web UI at http://localhost:8091)
-cd examples/E30_flink-kafscale-demo
-./scripts/run-standalone-local.sh
+cd tutorial/E30_flink-kafscale-demo
+make run-jar-standalone
+
+# 3. In a second terminal, send some words
+echo "hello kafscale hello flink" | kcat -P -b 127.0.0.1:9093 -t demo-topic-1
 ```
 
 The job will:
@@ -31,10 +34,10 @@ This example demonstrates:
 
 ## Prerequisites
 
-- Java 11+ (Flink 1.18 requires Java 11 bytecode)
-- Maven 3.6+
-- Docker (optional; only needed for Docker or Kubernetes modes)
-- KafScale running locally or in a cluster
+- JDK 17+ and Maven 3.6+ (the job compiles to Java 11 bytecode)
+- Docker with Compose v2.20+ for the KafScale quickstart stack and for Docker mode
+- `kcat` to send test messages
+- For Kubernetes mode only: `kubectl`, `kind` and `helm`
 
 ## Deployment Modes
 
@@ -45,27 +48,27 @@ Choose your deployment mode based on your environment:
 **Best for:** Local development and testing
 **Flink Web UI:** [http://localhost:8091](http://localhost:8091)
 
-**One-command setup:**
+**Manual steps** (KafScale already running from the Compose quickstart):
+```bash
+make run-jar-standalone
+```
+
+**One-command setup** (seeds five messages first, then runs the job):
 ```bash
 ./scripts/run-standalone-local.sh
 ```
 
-**Manual steps:**
-```bash
-# Build and run the JAR directly
-make run-jar-standalone
-```
-
 **What it does:**
-- Starts KafScale with `make demo`
 - Builds the job JAR
 - Runs Flink in local mode with embedded Web UI
-- Seeds sample data to `demo-topic-1`
+- Reads from the proxy at `127.0.0.1:9093`
 
 ### Mode 2: Docker Standalone Cluster
 
 **Best for:** Testing Flink cluster behavior locally
 **Flink Web UI:** [http://localhost:8081](http://localhost:8081)
+
+The Flink containers join the Compose network and read from the broker service `broker:9092`. The quickstart proxy advertises `127.0.0.1:9093`, which only host processes can reach. The network is named `<compose project>_kafscale`; the default is `docker-compose_kafscale`, and `FLINK_NET` overrides it.
 
 **One-command setup:**
 ```bash
@@ -78,15 +81,16 @@ make run-jar-standalone
 make up
 make status
 
-# Submit job to Docker Flink cluster
-make submit-local  # if broker is on host (make demo)
-# OR
-make submit        # if broker is in Docker network
+# Submit the job to the Docker Flink cluster
+make submit-local
 ```
 
+Stop the containers with `make down` or `./scripts/stop-all.sh`.
+
 **Environment variables:**
-- `KEEP_DEMO=1` - Keep demo running after job submission
-- `FLINK_JOB_ONLY=1` - Skip `make demo`, only submit to Flink
+- `FLINK_NET` - Compose network to join (default: `docker-compose_kafscale`)
+- `KAFSCALE_BOOTSTRAP_SERVERS` - Bootstrap address inside that network (default: `broker:9092`)
+- `SKIP_SEED=1` - Do not seed sample messages
 - `BUILD_JAR=1` - Rebuild the JAR layer
 
 ### Mode 3: Kubernetes (kind cluster)
@@ -94,18 +98,28 @@ make submit        # if broker is in Docker network
 **Best for:** Testing production-like deployments
 **Flink Logs:** `kubectl logs` commands
 
-**One-command setup:**
+Install the KafScale operator first with the Helm steps in the [Kubernetes quickstart](https://kafscale.io/quickstart/). The manifests in `deploy/demo` then create a self-contained cluster named `kafscale` in the namespace `kafscale-demo`. The image is built locally and is not published to a registry.
+
+Build the MinIO image once, because upstream MinIO images are no longer pullable. The demo uses it as local object storage:
+
 ```bash
-./scripts/run-k8s-stack.sh
+docker build -f test/e2e/minio.Dockerfile -t kafscale-minio:local https://github.com/KafScale/platform.git#v2.2.0
+kind load docker-image kafscale-minio:local --name <your kind cluster>
 ```
 
-**Manual steps:**
+**One-command setup:**
 ```bash
-# Build and load image into kind
-docker build -t ghcr.io/novatechflow/kafscale-flink-demo:dev .
-kind load docker-image ghcr.io/novatechflow/kafscale-flink-demo:dev --name kafscale-demo
+KAFSCALE_KIND_CLUSTER=<your kind cluster> ./scripts/run-k8s-stack.sh
+```
 
-# Deploy to Kubernetes
+**Manual steps** (from the repository root):
+```bash
+docker build -t kafscale-flink-demo:dev tutorial/E30_flink-kafscale-demo
+kind load docker-image kafscale-flink-demo:dev --name <your kind cluster>
+
+kubectl apply -f deploy/demo/namespace.yaml
+kubectl apply -f deploy/demo/s3-secret.yaml -f deploy/demo/minio.yaml
+kubectl apply -f deploy/demo/kafscale-cluster.yaml -f deploy/demo/kafscale-topics.yaml
 kubectl apply -f deploy/demo/flink-wordcount-app.yaml
 
 # View logs
@@ -123,7 +137,7 @@ kubectl -n kafscale-demo delete deployment flink-wordcount-app
 All settings can be overridden via environment variables:
 
 ### Connection & Topics
-- `KAFSCALE_BOOTSTRAP_SERVERS` - Kafka bootstrap servers (default: `localhost:39092`)
+- `KAFSCALE_BOOTSTRAP_SERVERS` - Kafka bootstrap servers (default: `127.0.0.1:9093`; `broker:9092` for Docker mode)
 - `KAFSCALE_TOPIC` - Input topic (default: `demo-topic-1`)
 - `KAFSCALE_GROUP_ID` - Consumer group ID (default: `flink-wordcount-group`)
 - `KAFSCALE_STARTING_OFFSETS` - Offset reset: `latest` or `earliest` (default: `latest`)
@@ -150,7 +164,7 @@ All settings can be overridden via environment variables:
 ### Kafka Sink (Output)
 - `KAFSCALE_SINK_ENABLED` - Enable Kafka sink (default: `true`)
 - `KAFSCALE_SINK_TOPIC` - Output topic (default: `demo-topic-1-counts`)
-- `KAFSCALE_SINK_ENABLE_IDEMPOTENCE` - Enable idempotent producer (default: `false`)
+- `KAFSCALE_SINK_ENABLE_IDEMPOTENCE` - Enable idempotent producer (default: `false`; nontransactional idempotence is supported)
 - `KAFSCALE_SINK_DELIVERY_GUARANTEE` - Delivery guarantee: `none` or `at-least-once` (default: `none`)
 
 ### Profile Selection
@@ -158,7 +172,7 @@ All settings can be overridden via environment variables:
 - `KAFSCALE_CONFIG_DIR` - Config directory for container runs (default: `/app/config`)
 
 **Profiles:**
-- `default` - Local broker on `localhost:39092`
+- `default` - Compose quickstart proxy on `127.0.0.1:9093`
 - `cluster` - In-cluster broker at `kafscale-broker:9092`
 - `local-lb` - Remote broker via load balancer on `localhost:59092`
 
@@ -192,8 +206,8 @@ When `KAFSCALE_SINK_ENABLED=true` (default), counts are written to Kafka topic `
 - **Value**: Count as string (e.g., `"5"`)
 
 **Sink configuration (KafScale compatible):**
-- Delivery guarantee: `none` (no exactly-once, for compatibility)
-- Idempotence: `false` (disabled for KafScale)
+- Delivery guarantee: `none` (transactions and exactly-once are not supported)
+- Idempotence: `false` by default (can be enabled)
 - Commits on checkpoint: `false` (disabled)
 
 **Consumer tuning (optimized for stability):**
@@ -226,22 +240,14 @@ curl http://localhost:8091/overview
 curl http://localhost:8081/overview
 
 # List running jobs (Docker)
-docker run --rm --network flink-net flink:1.18.1-scala_2.12 \
+docker run --rm --network docker-compose_kafscale flink:1.18.1-scala_2.12 \
   flink list -m flink-jobmanager:8081
 ```
 
 ### Verify Sink Output
 
 ```bash
-# Check if sink topic was created
-docker exec kafscale-broker kafka-topics --list --bootstrap-server localhost:9092
-
-# Consume from sink topic to see counts
-docker exec kafscale-broker kafka-console-consumer \
-  --bootstrap-server localhost:9092 \
-  --topic demo-topic-1-counts \
-  --from-beginning \
-  --property print.key=true
+kcat -C -b 127.0.0.1:9093 -t demo-topic-1-counts -o beginning -e -f '%k %s\n'
 ```
 
 ## Troubleshooting
@@ -251,9 +257,9 @@ docker exec kafscale-broker kafka-console-consumer \
 **Symptom:** `Unable to connect to Kafka broker`
 
 **Fix:**
-1. Verify KafScale is running: `docker ps | grep kafscale`
+1. Verify KafScale is running: `docker compose ps` in `platform/deploy/docker-compose`
 2. Check bootstrap server config matches your profile
-3. Test connectivity: `nc -zv localhost 39092`
+3. Test connectivity: `nc -zv 127.0.0.1 9093`
 
 ### No Output in Console
 

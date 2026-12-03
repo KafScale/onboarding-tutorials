@@ -17,10 +17,10 @@ spec:
     spec:
       containers:
         - name: spring-demo-app
-          image: ghcr.io/novatechflow/kafscale-spring-demo:dev
+          image: kafscale-spring-demo:dev
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 8083
+            - containerPort: 8093
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: cluster
@@ -38,6 +38,6 @@ spec:
     app: spring-demo-app
   ports:
     - protocol: TCP
-      port: 8083
-      targetPort: 8083
+      port: 8093
+      targetPort: 8093
   type: ClusterIP

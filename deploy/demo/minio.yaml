@@ -30,7 +30,8 @@ spec:
     spec:
       containers:
         - name: minio
-          image: quay.io/minio/minio:RELEASE.2024-09-22T00-33-43Z
+          image: kafscale-minio:local
+          imagePullPolicy: IfNotPresent
           args:
             - server
             - /data

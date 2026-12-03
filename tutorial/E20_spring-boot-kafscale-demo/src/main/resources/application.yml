@@ -38,17 +38,17 @@ management:
 
 spring:
   kafka:
-    # Default profile: Connect to localhost:39092 (port-forwarded broker)
-    bootstrap-servers: localhost:39092
+    # Default profile: Connect to the Docker Compose quickstart proxy on 127.0.0.1:9093
+    bootstrap-servers: 127.0.0.1:9093
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-      acks: 0
+      acks: all
       retries: 3
       properties:
         linger.ms: 10
         batch.size: 16384
-        enable.idempotence: false # false for KafScale
+        enable.idempotence: true # nontransactional retry deduplication
     consumer:
       group-id: kafscale-demo-group-${random.uuid}
       auto-offset-reset: earliest
@@ -63,7 +63,7 @@ spring:
       concurrency: 1
     admin:
       properties:
-        bootstrap.servers: localhost:39092
+        bootstrap.servers: 127.0.0.1:9093
 
 app:
   kafka:

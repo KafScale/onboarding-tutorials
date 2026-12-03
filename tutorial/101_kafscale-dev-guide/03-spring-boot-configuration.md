@@ -1,3 +1,20 @@
+<!--
+Copyright 2025 Alexander Alten (novatechflow), NovaTechflow (novatechflow.com).
+This project is supported and financed by Scalytics, Inc. (www.scalytics.io).
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # Spring Boot Configuration
 
 Configuring your Spring Boot application to use KafScale is straightforward. Since KafScale implements the Kafka wire protocol, **most of your existing configuration will work without changes**. You typically only need to update the bootstrap server address.
@@ -17,7 +34,7 @@ The good news: **KafScale is Kafka-compatible**, so your existing Spring Boot + 
 
 ### What Changes
 
-- 🔄 **Bootstrap servers**: Point to KafScale instead of Kafka (`localhost:39092` for local demos)
+- 🔄 **Bootstrap servers**: Point to KafScale instead of Kafka (`127.0.0.1:9093` for local demos)
 - 🔄 **Topic creation**: May need to create topics manually (or enable auto-creation)
 
 That's it! Everything else works as-is.
@@ -30,7 +47,7 @@ Here's a complete example for `application.properties`:
 
 ```properties
 # Kafka Bootstrap Servers - Point to KafScale
-spring.kafka.bootstrap-servers=localhost:39092
+spring.kafka.bootstrap-servers=127.0.0.1:9093
 
 # Producer Configuration
 spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
@@ -54,10 +71,8 @@ spring.kafka.listener.ack-mode=batch
 spring.kafka.listener.concurrency=3
 
 # Admin Configuration (for topic creation)
-spring.kafka.admin.properties.bootstrap.servers=localhost:39092
+spring.kafka.admin.properties.bootstrap.servers=127.0.0.1:9093
 ```
-
-> **Tip:** The complete configuration file is available in [`examples/application.properties`](examples/application.properties).
 
 ### application.yml
 
@@ -66,7 +81,7 @@ If you prefer YAML configuration:
 ```yaml
 spring:
   kafka:
-    bootstrap-servers: localhost:39092
+    bootstrap-servers: 127.0.0.1:9093
     
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -93,10 +108,10 @@ spring:
     
     admin:
       properties:
-        bootstrap.servers: localhost:39092
+        bootstrap.servers: 127.0.0.1:9093
 ```
 
-> **Tip:** The complete YAML configuration is available in [`examples/application.yml`](examples/application.yml).
+> **Tip:** For a working configuration in a complete app, see [`application.yml`](../E20_spring-boot-kafscale-demo/src/main/resources/application.yml) in the Spring Boot demo.
 
 ## Migrating from Existing Kafka Configuration
 
@@ -112,7 +127,7 @@ spring.kafka.bootstrap-servers=kafka-broker-1:9092,kafka-broker-2:9092,kafka-bro
 ### After (KafScale)
 
 ```properties
-spring.kafka.bootstrap-servers=localhost:39092
+spring.kafka.bootstrap-servers=127.0.0.1:9093
 # ... rest of your configuration (unchanged!)
 ```
 
@@ -155,7 +170,7 @@ Use environment variables or Spring profiles for different environments:
 
 ```properties
 # application-dev.properties
-spring.kafka.bootstrap-servers=localhost:9092
+spring.kafka.bootstrap-servers=127.0.0.1:9093
 
 # application-prod.properties
 spring.kafka.bootstrap-servers=${KAFKA_BOOTSTRAP_SERVERS}
@@ -191,17 +206,16 @@ spring.kafka.producer.compression-type=snappy
 
 ## What's Not Supported
 
-KafScale does not support some advanced Kafka features:
+KafScale supports nontransactional idempotent producers with `enable.idempotence=true` and `acks=all`. The following remain unsupported:
 
 - ❌ **Transactions**: No exactly-once semantics
-- ❌ **Idempotent producers**: `enable.idempotence=true` will be ignored
 - ❌ **Log compaction**: Compacted topics not supported
 
 If your application relies on these features, you'll need to use traditional Kafka or refactor your application.
 
 ## Example Application
 
-A complete Spring Boot example application is available in [`examples/E20_spring-boot-kafscale-demo/`](../E20_spring-boot-kafscale-demo/README.md). This application demonstrates:
+A complete Spring Boot example application is available in [`tutorial/E20_spring-boot-kafscale-demo/`](../E20_spring-boot-kafscale-demo/README.md). This application demonstrates:
 
 - Producer and consumer configuration
 - Message production and consumption
@@ -215,12 +229,12 @@ See the [Running Your Application](04-running-your-app.md) section for details o
 Before moving to the next chapter, ensure you understand:
 
 - [ ] How to set the KafScale bootstrap server in Spring Boot configuration
-- [ ] Why `enable.idempotence=false` is required for producers
+- [ ] How idempotent producers differ from unsupported transactions
 - [ ] How to configure JSON serialization/deserialization
 - [ ] What features are NOT supported (transactions, exactly-once, compaction)
 - [ ] The difference between migrating from Kafka (minimal) vs configuring from scratch
 
-**Checkpoint**: Review the complete example configuration in [`examples/E20_spring-boot-kafscale-demo/`](../E20_spring-boot-kafscale-demo/README.md) to see all pieces together.
+**Checkpoint**: Review the complete example configuration in [`tutorial/E20_spring-boot-kafscale-demo/`](../E20_spring-boot-kafscale-demo/README.md) to see all pieces together.
 
 ## Next Steps
 

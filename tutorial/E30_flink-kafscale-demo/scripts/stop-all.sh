@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+example_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 printf "Stopping Flink standalone containers...\n"
-cd "${repo_root}/examples/E30_flink-kafscale-demo"
+cd "${example_dir}"
 make down || true
 
-printf "Stopping local KafScale demo helpers...\n"
-cd "${repo_root}"
-make stop-containers || true
-
-printf "Done.\n"
+printf "Done. Stop the KafScale quickstart with: docker compose down (in platform/deploy/docker-compose)\n"

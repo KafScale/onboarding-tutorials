@@ -1,6 +1,9 @@
 # E50 JS Agent KafScale Demo - Makefile
 # This demo shows Kafka-based agent orchestration with JavaScript
 
+BOOTSTRAP ?= 127.0.0.1:9093
+KAFKA_TOPICS ?= $(shell command -v kafka-topics kafka-topics.sh 2>/dev/null | head -1)
+
 .PHONY: help install setup topics clean run-agent run-panel run-consumer run-web test-flow test-e2e test-producer test-consumer kcat-consume kcat-produce demo stop-all
 
 # Default target: show help
@@ -41,8 +44,8 @@ help:
 	@echo "  5. Terminal 3: make run-panel"
 	@echo ""
 	@echo "Prerequisites:"
-	@echo "  - Kafka or KafScale running on localhost:9092"
-	@echo "  - Node.js 18+ installed"
+	@echo "  - KafScale Compose quickstart running (proxy on 127.0.0.1:9093)"
+	@echo "  - Node.js 18+ and kcat installed"
 
 # Install Node.js dependencies
 install:
@@ -66,31 +69,21 @@ setup: topics-create
 # Create all required topics
 topics-create:
 	@echo "Creating Kafka topics..."
-	@kafka-topics --create \
-		--bootstrap-server localhost:9092 \
-		--topic agent_requests \
-		--partitions 3 \
-		--replication-factor 1 \
-		--if-not-exists || true
-	@kafka-topics --create \
-		--bootstrap-server localhost:9092 \
-		--topic agent_internal \
-		--partitions 3 \
-		--replication-factor 1 \
-		--if-not-exists || true
-	@kafka-topics --create \
-		--bootstrap-server localhost:9092 \
-		--topic agent_responses \
-		--partitions 3 \
-		--replication-factor 1 \
-		--if-not-exists || true
+	@if [ -n "$(KAFKA_TOPICS)" ]; then \
+		for t in agent_requests agent_internal agent_responses; do \
+			$(KAFKA_TOPICS) --create --bootstrap-server $(BOOTSTRAP) --topic $$t --partitions 3 --replication-factor 1 --if-not-exists || true; \
+		done; \
+	else \
+		for t in agent_requests agent_internal agent_responses; do \
+			kcat -b $(BOOTSTRAP) -L -t $$t >/dev/null; \
+		done; \
+	fi
 	@echo "✓ Topics created"
 
 # List all agent topics
 topics:
 	@echo "Agent topics:"
-	@kafka-topics --list \
-		--bootstrap-server localhost:9092 | grep "^agent_"
+	@kcat -b $(BOOTSTRAP) -L | grep 'topic "agent_' || true
 
 # Run the agent service (consume requests, produce responses)
 run-agent:
@@ -121,9 +114,7 @@ run-web:
 test-flow:
 	@echo "Sending test task..."
 	@echo '{"task":"Explain Kafka topics","spec":"Brief, 2 sentences","context":"For beginners","correlationId":"test-'$$(date +%s)'","createdAt":"'$$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' | \
-	kafka-console-producer \
-		--bootstrap-server localhost:9092 \
-		--topic agent_requests
+	kcat -b $(BOOTSTRAP) -t agent_requests -P
 	@echo "✓ Test task sent to agent_requests"
 	@echo "Check the consumer output for the response"
 
@@ -157,24 +148,22 @@ demo: check-kafka
 # Check if Kafka is running
 check-kafka:
 	@echo "Checking Kafka connectivity..."
-	@kafka-broker-api-versions --bootstrap-server localhost:9092 > /dev/null 2>&1 || \
-		(echo "❌ Cannot connect to Kafka at localhost:9092" && \
-		 echo "Please start Kafka or KafScale first" && exit 1)
+	@kcat -b $(BOOTSTRAP) -L > /dev/null 2>&1 || \
+		(echo "❌ Cannot connect to Kafka at $(BOOTSTRAP)" && \
+		 echo "Start the KafScale Compose quickstart first: https://kafscale.io/local-quickstart/" && exit 1)
 	@echo "✓ Kafka is running"
 
 # Clean up: delete all topics and reset
 clean:
 	@echo "Cleaning up demo environment..."
-	@kafka-topics --delete \
-		--bootstrap-server localhost:9092 \
-		--topic agent_requests 2>/dev/null || true
-	@kafka-topics --delete \
-		--bootstrap-server localhost:9092 \
-		--topic agent_internal 2>/dev/null || true
-	@kafka-topics --delete \
-		--bootstrap-server localhost:9092 \
-		--topic agent_responses 2>/dev/null || true
-	@echo "✓ Topics deleted"
+	@if [ -n "$(KAFKA_TOPICS)" ]; then \
+		for t in agent_requests agent_internal agent_responses; do \
+			$(KAFKA_TOPICS) --delete --bootstrap-server $(BOOTSTRAP) --topic $$t 2>/dev/null || true; \
+		done; \
+		echo "✓ Topics deleted"; \
+	else \
+		echo "kafka-topics not found. Delete the topics with the Kafka CLI or the KafScale console."; \
+	fi
 	@echo "Run 'make setup' to recreate"
 
 # Stop all running services (pkill approach)
@@ -196,21 +185,11 @@ dev-check:
 # Show topic contents (for debugging)
 peek-requests:
 	@echo "Recent messages in agent_requests:"
-	@kafka-console-consumer \
-		--bootstrap-server localhost:9092 \
-		--topic agent_requests \
-		--from-beginning \
-		--max-messages 10 \
-		--timeout-ms 5000 2>/dev/null || echo "No messages yet"
+	@kcat -b $(BOOTSTRAP) -t agent_requests -C -o beginning -c 10 -e 2>/dev/null || echo "No messages yet"
 
 peek-responses:
 	@echo "Recent messages in agent_responses:"
-	@kafka-console-consumer \
-		--bootstrap-server localhost:9092 \
-		--topic agent_responses \
-		--from-beginning \
-		--max-messages 10 \
-		--timeout-ms 5000 2>/dev/null || echo "No messages yet"
+	@kcat -b $(BOOTSTRAP) -t agent_responses -C -o beginning -c 10 -e 2>/dev/null || echo "No messages yet"
 
 # Show demo architecture
 arch:
@@ -224,7 +203,7 @@ arch:
 	@echo "       │ produce"
 	@echo "       ▼"
 	@echo "┌──────────────────────┐"
-	@echo "│ agent.requests       │  (Kafka topic)"
+	@echo "│ agent_requests       │  (Kafka topic)"
 	@echo "│ (Kafka topic)        │"
 	@echo "└──────┬───────────────┘"
 	@echo "       │ consume"
@@ -238,7 +217,7 @@ arch:
 	@echo "       │ produce"
 	@echo "       ▼"
 	@echo "┌──────────────────────┐"
-	@echo "│ agent.responses      │  (Kafka topic)"
+	@echo "│ agent_responses      │  (Kafka topic)"
 	@echo "│ (Kafka topic)        │"
 	@echo "└──────┬───────────────┘"
 	@echo "       │ consume"
@@ -277,7 +256,7 @@ kcat-consume:
 	@echo "Consuming from: agent_requests"
 	@echo "Press Ctrl+C to stop"
 	@echo ""
-	@kcat -b 127.0.0.1:39092 -t agent_requests -C || \
+	@kcat -b $(BOOTSTRAP) -t agent_requests -C || \
 		(echo "" && echo "❌ kcat not found. Install with: brew install kcat" && exit 1)
 
 kcat-produce:
@@ -286,5 +265,5 @@ kcat-produce:
 	@echo "Producing to: agent_requests"
 	@echo "Type your messages (Ctrl+D to finish):"
 	@echo ""
-	@kcat -b 127.0.0.1:39092 -t agent_requests -P || \
+	@kcat -b $(BOOTSTRAP) -t agent_requests -P || \
 		(echo "" && echo "❌ kcat not found. Install with: brew install kcat" && exit 1)

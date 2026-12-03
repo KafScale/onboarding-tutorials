@@ -1,3 +1,20 @@
+<!--
+Copyright 2025 Alexander Alten (novatechflow), NovaTechflow (novatechflow.com).
+This project is supported and financed by Scalytics, Inc. (www.scalytics.io).
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # Spring Boot KafScale Demo (E20)
 
 A production-style Spring Boot application demonstrating KafScale integration with REST API, Kafka producers/consumers, JSON serialization, and OpenTelemetry tracing.
@@ -5,12 +22,12 @@ A production-style Spring Boot application demonstrating KafScale integration wi
 ## Quick Start
 
 ```bash
-# 1. Start KafScale from repo root
-cd ../..
-make demo
+# 1. Start KafScale with Docker Compose (see https://kafscale.io/local-quickstart/)
+git clone https://github.com/KafScale/platform.git
+(cd platform/deploy/docker-compose && docker compose up -d --wait)
 
-# 2. Run the Spring Boot app
-cd examples/E20_spring-boot-kafscale-demo
+# 2. Run the Spring Boot app against the proxy on 127.0.0.1:9093
+cd tutorial/E20_spring-boot-kafscale-demo
 mvn spring-boot:run
 
 # 3. Open the web UI
@@ -43,41 +60,60 @@ curl -X POST http://localhost:8093/api/orders \
 
 - Java 17+
 - Maven 3.6+
-- KafScale running locally (see [Quick Start Guide](../../examples/101_kafscale-dev-guide/02-quick-start.md))
+- KafScale running locally (see the [Docker Compose quickstart](https://kafscale.io/local-quickstart/) and the [Quick Start Guide](../101_kafscale-dev-guide/02-quick-start.md))
 
 ## Running with Different Profiles
 
-The application uses Spring Profiles to target different deployment environments. The default profile connects to `localhost:39092`.
+The application uses Spring Profiles to target different deployment environments. The default profile connects to `127.0.0.1:9093`, the proxy of the Docker Compose quickstart.
 
 ### Profile: `default` (Local Development)
 
 For local development with KafScale running on your machine:
 
 ```bash
-# Start KafScale
-make demo  # from repo root
-
-# Run the app (connects to localhost:39092)
+# Start KafScale (see Quick Start above), then run the app (connects to 127.0.0.1:9093)
 mvn spring-boot:run
+
+# Or run the packaged jar
+mvn clean package
+java -jar target/spring-boot-kafscale-demo-1.0.0.jar
 ```
 
 Application starts on `http://localhost:8093`.
 
-### Profile: `cluster` (Kubernetes In-Cluster)
+### Running as a Docker container
 
-For deploying as a Pod in the same Kubernetes namespace as KafScale:
+Build a local image. It is not published to a registry:
 
 ```bash
-# Port-forward KafScale (from repo root)
-make demo-guide-pf
-
-# Run the app (connects to kafscale-broker:9092)
-mvn spring-boot:run -Dspring-boot.run.profiles=cluster
+docker build -t kafscale-spring-demo:dev .
 ```
+
+The quickstart proxy advertises `127.0.0.1:9093`, which only host processes can reach. A container joins the Compose network and uses the broker directly. The network name is `<compose project>_kafscale`; for the quickstart in `platform/deploy/docker-compose` it is `docker-compose_kafscale`:
+
+```bash
+docker run --rm -p 8093:8093 \
+  --network docker-compose_kafscale \
+  -e SPRING_KAFKA_BOOTSTRAP_SERVERS=broker:9092 \
+  -e SPRING_KAFKA_ADMIN_PROPERTIES_BOOTSTRAP_SERVERS=broker:9092 \
+  kafscale-spring-demo:dev
+```
+
+### Profile: `cluster` (Kubernetes In-Cluster)
+
+For running as a Pod in the same Kubernetes namespace as KafScale. Install KafScale first with the [Kubernetes and Helm quickstart](https://kafscale.io/quickstart/). The profile connects to the Service `kafscale-broker:9092`, so create the `KafscaleCluster` with the name `kafscale` (the quickstart uses `demo`, which gives `demo-broker:9092`; then set `SPRING_KAFKA_BOOTSTRAP_SERVERS` in the Deployment).
+
+```bash
+docker build -t kafscale-spring-demo:dev .
+kind load docker-image kafscale-spring-demo:dev
+kubectl apply -f ../../deploy/demo/spring-boot-app.yaml
+```
+
+Broker pods are only reachable from inside the cluster, so run this profile in a Pod rather than with `mvn` on your machine.
 
 ### Profile: `local-lb` (Remote via Load Balancer)
 
-For local app connecting to remote KafScale via port-forwarded load balancer:
+For a local app connecting to a remote KafScale through a load balancer you provide at `localhost:59092` (`deploy/demo/nginx-lb.yaml` is an example). It needs a working LoadBalancer or tunnel and is not part of the Compose path:
 
 ```bash
 # Run the app (connects to localhost:59092)
@@ -201,16 +237,16 @@ See [application.yml](src/main/resources/application.yml) for complete configura
 
 | Profile | Bootstrap Servers | Use Case |
 |---------|------------------|----------|
-| `default` | `localhost:39092` | Local development with `make demo` |
+| `default` | `127.0.0.1:9093` | Local development with the Docker Compose quickstart |
 | `cluster` | `kafscale-broker:9092` | In-cluster Kubernetes deployment |
 | `local-lb`| `localhost:59092` | Local app → remote cluster via LB |
 
 ### Key Kafka Settings
 
 **Producer:**
-- `acks: 0` - No acknowledgment (⚠️ weak delivery guarantees, may lose messages)
+- `acks: all` - Wait for the broker to store the record
 - `retries: 3`
-- `enable.idempotence: false` - Disabled for KafScale compatibility
+- `enable.idempotence: true` with `acks: all` - Nontransactional retry deduplication
 - `key-serializer: StringSerializer`
 - `value-serializer: JsonSerializer`
 
@@ -252,11 +288,11 @@ Available metrics include JVM stats, HTTP requests, and Kafka producer/consumer 
 
 ### Connection Refused
 
-**Symptom:** `Connection to node -1 (localhost:39092) could not be established`
+**Symptom:** `Connection to node -1 (127.0.0.1:9093) could not be established`
 
 **Fix:**
-1. Verify KafScale is running: `docker ps | grep kafscale` or check process list
-2. Confirm bootstrap server matches profile (default: `localhost:39092`)
+1. Verify KafScale is running: `docker compose ps` in `platform/deploy/docker-compose`
+2. Confirm bootstrap server matches profile (default: `127.0.0.1:9093`)
 3. Test connectivity via UI: Open [http://localhost:8093](http://localhost:8093) → "Kafka Client Configs" tab → "Test Connection" button
 4. Or via API: `curl -X POST http://localhost:8093/api/orders/test-connection`
 
@@ -289,13 +325,13 @@ For detailed networking setup including:
 - Docker networking and advertised listeners
 - Multi-listener configuration
 
-See `CONFIGURATION.md` (if available) or the [Running Your Application](../../examples/101_kafscale-dev-guide/04-running-your-app.md) guide.
+See [CONFIGURATION.md](CONFIGURATION.md) or the [Running Your Application](../101_kafscale-dev-guide/04-running-your-app.md) guide.
 
 ## Limitations & Considerations
 
 ### Production Readiness Gaps
 
-1. **Weak delivery guarantees**: Producer uses `acks=0`, meaning messages may be lost without acknowledgment. For production, set `acks=all`.
+1. **Delivery guarantees**: Producer uses `acks=all` with nontransactional idempotence. Application resends after a producer restart can still duplicate records; transactional exactly-once delivery is unsupported.
 
 2. **No offset persistence**: Consumer group ID uses random UUID, so offset tracking resets on every restart. Orders are re-consumed from `earliest`.
    - **Impact**: No resume capability, potential duplicate processing
@@ -318,7 +354,7 @@ See `CONFIGURATION.md` (if available) or the [Running Your Application](../../ex
 
 The demo exposes only one Kafka listener per deployment. You must choose your network context:
 - In-cluster DNS: `kafscale-broker:9092` (profile: `cluster`)
-- External access: `localhost:39092` or `localhost:59092` (profiles: `default`, `local-lb`)
+- External access: `127.0.0.1:9093` or `localhost:59092` (profiles: `default`, `local-lb`)
 
 For dual connectivity, configure multiple advertised listeners in KafScale.
 
@@ -327,7 +363,7 @@ For dual connectivity, configure multiple advertised listeners in KafScale.
 ### Reliability & Resilience
 - **DLQ implementation**: Add Dead Letter Queue topic with `@RetryableTopic` and `@DltHandler`
 - **Circuit breaker**: Integrate Resilience4j for producer/consumer fault tolerance
-- **Exactly-once semantics**: Enable idempotence and transactional producers
+- **Retry deduplication**: Nontransactional idempotence is supported; transactional exactly-once delivery remains unsupported
 
 ### Data Management
 - **Database persistence**: Replace in-memory list with JPA/Hibernate + PostgreSQL

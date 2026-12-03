@@ -1,6 +1,6 @@
 Great idea. This is a very strong example because it shows Kafka (and KafScale) not as “just messaging”, but as the backbone of an agent workflow.
 
-Below is a clean, minimal demo project you can drop into examples/ as a new exercise, e.g.:
+Below is a clean, minimal demo project you can drop into tutorial/ as a new exercise, e.g.:
 
 E50_js-agent-kafscale-demo
 
@@ -37,7 +37,7 @@ High-level Architecture
        │ produce
        ▼
 ┌──────────────────────┐
-│ agent.requests       │
+│ agent_requests       │
 │ (Kafka topic)        │
 └──────┬───────────────┘
        │ consume
@@ -51,7 +51,7 @@ High-level Architecture
        │ produce
        ▼
 ┌──────────────────────┐
-│ agent.responses      │
+│ agent_responses      │
 │ (Kafka topic)        │
 └──────┬───────────────┘
        │ consume
@@ -67,9 +67,9 @@ High-level Architecture
 Topics Used
 
 Topic	Purpose
-agent.requests	Tasks sent from human → agent
-agent.internal	(Optional) agent scratchpad / logs
-agent.responses	Final responses back to human
+agent_requests	Tasks sent from human → agent
+agent_internal	(Optional) agent scratchpad / logs
+agent_responses	Final responses back to human
 
 
 ⸻
@@ -101,12 +101,12 @@ config/agent-config.json
 {
   "kafka": {
     "clientId": "js-agent-demo",
-    "brokers": ["localhost:9092"]
+    "brokers": ["127.0.0.1:9093"]
   },
   "topics": {
-    "requests": "agent.requests",
-    "internal": "agent.internal",
-    "responses": "agent.responses"
+    "requests": "agent_requests",
+    "internal": "agent_internal",
+    "responses": "agent_responses"
   },
   "agent": {
     "systemPrompt": "You are a helpful technical writing agent.",
@@ -338,7 +338,7 @@ This demo shows:
 
 Natural Extensions (Later Exercises)
 	•	Replace LLM stub with real provider
-	•	Add agent.internal scratchpad topic
+	•	Add agent_internal scratchpad topic
 	•	Add retry / dead-letter topic
 	•	Add Web UI instead of CLI
 	•	Add multiple agents consuming same request topic

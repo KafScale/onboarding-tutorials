@@ -5,6 +5,7 @@
   "type": "module",
   "main": "src/agent.js",
   "scripts": {
+    "start": "node src/web-server.js",
     "agent": "node src/agent.js",
     "panel": "node src/panel.js",
     "consume": "node scripts/consume-response.js",

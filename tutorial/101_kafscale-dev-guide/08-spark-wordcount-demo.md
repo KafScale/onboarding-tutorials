@@ -16,24 +16,32 @@ This section adds a Spark Structured Streaming word count job that consumes from
 - Monitor Spark jobs via the Spark UI and understand micro-batch processing patterns
 
 > **Prerequisites**:
-> - Java 11+, Apache Spark 3.5.0 installed (`SPARK_HOME` set or `spark-submit` on PATH)
-> - KafScale running via `make demo` (from [Chapter 2](02-quick-start.md) or restart now)
+> - JDK 17+, Maven 3.6+, Apache Spark 3.5.0 installed (`SPARK_HOME` set or `spark-submit` on PATH)
+> - `kcat` to send test messages
+> - KafScale running from the Compose quickstart (from [Chapter 2](02-quick-start.md) or restart now)
 
 **Estimated time**: 20-30 minutes (includes building Spark job and verifying output, +10 min if Spark installation needed)
 
-## Step 1: Run locally with the make demo setup
+## Step 1: Run locally against the Compose stack
 
-Start the local demo:
+Start the stack if it is not running:
 
 ```bash
-make demo
+cd platform/deploy/docker-compose
+docker compose up -d --wait
 ```
 
-Run the Spark job:
+Run the Spark job from the `onboarding-tutorials` checkout:
 
 ```bash
-cd examples/E40_spark-kafscale-demo
+cd tutorial/E40_spark-kafscale-demo
 make run-jar-standalone
+```
+
+In another terminal, send some words:
+
+```bash
+echo "hello kafscale hello spark" | kcat -P -b 127.0.0.1:9093 -t demo-topic-1
 ```
 
 Override profile or Spark master:
@@ -46,7 +54,7 @@ KAFSCALE_SETUP_PROFILE=local-lb SPARK_MASTER=local[2] make run-jar-standalone
 
 The Spark job uses the same three profiles as the Spring Boot app:
 
-- `default` → `127.0.0.1:39092`
+- `default` → `127.0.0.1:9093`
 - `cluster` → `kafscale-broker:9092`
 - `local-lb` → `localhost:59092`
 

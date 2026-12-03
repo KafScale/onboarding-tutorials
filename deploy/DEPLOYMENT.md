@@ -132,10 +132,10 @@ Deploys using `docker compose` with pre-built or remotely-built container images
 
 ### Container image registry
 
-By default, images are pulled from the registry configured in `docker-compose.yaml` (`192.168.0.131:5100`). Override with:
+By default, images are pulled from `ghcr.io/kafscale` at tag `v2.2.0`, as configured in `docker-compose.yaml`. Override with:
 
 ```bash
-REGISTRY=myregistry.example.com TAG=v1.0 /deploy 192.168.1.50 --mode B
+REGISTRY=myregistry.example.com TAG=v2.2.0 /deploy 192.168.1.50 --mode B
 ```
 
 ---

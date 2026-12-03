@@ -1,3 +1,20 @@
+<!--
+Copyright 2025 Alexander Alten (novatechflow), NovaTechflow (novatechflow.com).
+This project is supported and financed by Scalytics, Inc. (www.scalytics.io).
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # Java Kafka Client Demo (E10)
 
 This example demonstrates a basic Java application using the standard `kafka-clients` library to interact with a KafScale cluster.
@@ -15,33 +32,38 @@ The `SimpleDemo` application demonstrates the full Kafka client lifecycle:
 ## Quick Start
 
 ```bash
-# 1. Start KafScale cluster from repo root
-make demo
+# 1. Start KafScale with Docker Compose (see https://kafscale.io/local-quickstart/)
+git clone https://github.com/KafScale/platform.git
+(cd platform/deploy/docker-compose && docker compose up -d --wait)
 
-# 2. Run the demo
-cd examples/E10_java-kafka-client-demo
+# 2. Run the demo against the proxy on 127.0.0.1:9093
+cd tutorial/E10_java-kafka-client-demo
 mvn clean package exec:java
+
+# 3. Read the records back
+kcat -C -b 127.0.0.1:9093 -t demo-topic-1 -o beginning -e
 ```
 
 ## Prerequisites
 
 -   Java 17+
 -   Maven 3.6+
--   A running KafScale cluster
+-   Docker with Compose v2.20+ to run the KafScale quickstart stack
+-   `kcat` for the optional read-back check
 
 ## Configuration (Optional)
 
 CLI args take precedence over environment variables:
 
 ### Connection & Topic
-- `--bootstrap=...` (env: `KAFSCALE_BOOTSTRAP_SERVERS`, default: `127.0.0.1:39092`)
+- `--bootstrap=...` (env: `KAFSCALE_BOOTSTRAP_SERVERS`, default: `127.0.0.1:9093`)
 - `--topic=...` (env: `KAFSCALE_TOPIC`, default: `demo-topic-1`)
 - `--timeout-ms=...` (env: `KAFSCALE_TIMEOUT_MS`, default: `2000`)
 
 ### Producer Settings
 - `--produce-count=...` (env: `KAFSCALE_PRODUCE_COUNT`, default: `25`)
-- `--acks=...` (env: `KAFSCALE_ACKS`, default: `0`)
-- `--idempotence=true|false` (env: `KAFSCALE_ENABLE_IDEMPOTENCE`, default: `false`)
+- `--acks=...` (env: `KAFSCALE_ACKS`, default: `all`)
+- `--idempotence=true|false` (env: `KAFSCALE_ENABLE_IDEMPOTENCE`, default: `true`)
 - `--retries=...` (env: `KAFSCALE_RETRIES`, default: `3`)
 
 ### Consumer Settings
@@ -52,7 +74,7 @@ CLI args take precedence over environment variables:
 ### Example with Custom Config
 
 ```bash
-mvn clean package exec:java -Dexec.args="--bootstrap=127.0.0.1:39092 --topic=demo-topic-1 --produce-count=10 --consume-count=10 --acks=all --idempotence=true"
+mvn clean package exec:java -Dexec.args="--bootstrap=127.0.0.1:9093 --topic=demo-topic-1 --produce-count=10 --consume-count=10 --acks=all --idempotence=true"
 ```
 
 ## Expected Output
@@ -92,14 +114,14 @@ When the demo finishes or times out, you'll see consumer shutdown logs including
 - The demo auto-creates the topic. If using a restricted Kafka setup, create the topic manually first.
 
 **Connection refused**
-- Verify KafScale is running on the configured bootstrap server address (default: `127.0.0.1:39092`).
+- Verify KafScale is running on the configured bootstrap server address (default: `127.0.0.1:9093`).
 
 **Only 5 messages consumed but 25 produced**
 - By design. Set `--consume-count=25` to consume all produced messages.
 
 ## Limitations & Considerations
 
-- **Weak delivery guarantees**: Producer defaults to `acks=0` and idempotence disabled. For production use, set `--acks=all --idempotence=true`.
+- **Delivery guarantees**: Producer defaults to `acks=all` with nontransactional idempotence. Transactions remain unsupported.
 - **No offset persistence**: Consumer uses a random group ID by default. Provide a fixed `--group-id` to persist offsets across runs.
 - **Message mismatch**: By default, 25 messages are produced but only 5 are consumed. Adjust `--consume-count=25` to read all messages.
 - **No security**: TLS/SASL authentication not demonstrated.
@@ -112,13 +134,12 @@ The Maven shade plugin creates a standalone executable JAR:
 
 ```bash
 mvn clean package
-java -jar target/java-kafka-client-demo-1.0-SNAPSHOT.jar --bootstrap=127.0.0.1:39092 --acks=all
+java -jar target/java-kafka-client-demo-1.0-SNAPSHOT.jar --bootstrap=127.0.0.1:9093 --acks=all
 ```
 
 ## Next Level Extensions
 
 - **Config file support**: Replace simple CLI parsing with a proper library (e.g., JCommander, picocli)
-- **Production defaults**: Switch to `acks=all` with idempotence enabled by default
 - **Schema evolution**: Add JSON/Avro/Protobuf serializers with Schema Registry integration
 - **Offset management**: Demonstrate manual offset commits and consumer group coordination
 - **Monitoring**: Add metrics collection (JMX, Micrometer) and observability

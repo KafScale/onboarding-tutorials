@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-apiVersion: kafscale.io/v1alpha1
+apiVersion: kafscale.io/v1
 kind: KafscaleTopic
 metadata:
   name: demo-topic-1
@@ -22,7 +22,7 @@ spec:
   clusterRef: kafscale
   partitions: 1
 ---
-apiVersion: kafscale.io/v1alpha1
+apiVersion: kafscale.io/v1
 kind: KafscaleTopic
 metadata:
   name: demo-topic-2
@@ -31,7 +31,7 @@ spec:
   clusterRef: kafscale
   partitions: 1
 ---
-apiVersion: kafscale.io/v1alpha1
+apiVersion: kafscale.io/v1
 kind: KafscaleTopic
 metadata:
   name: orders-springboot
